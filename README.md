@@ -173,12 +173,3 @@ cd frontend && npm run build && cd ..
 3. Export `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` before running the backend.
 
 ---
-
-## Team
-
-- **Rana Harshit Kumar Singh** — `1RN25CY090`
-- **Yograj D** — `1RN25CY122`
-- **Prince Prajapat** — `1RN25CY085`
-- **Sagar Shreyash** — `1RN25CY097`
-- **Ojash Aanand** — `1RN25CY069`
-- **Pandurang Joshi** — `1RN25CY070`
