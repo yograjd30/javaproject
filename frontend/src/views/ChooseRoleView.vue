@@ -85,7 +85,7 @@ const roles = [
       <button
         @click="submitRole"
         :disabled="loading"
-        class="w-full h-11 inline-flex items-center justify-center gap-2 bg-ink hover:bg-white disabled:opacity-50 text-canvas text-sm font-medium rounded-lg transition-colors duration-150 active:scale-[0.99]">
+        class="w-full h-11 inline-flex items-center justify-center gap-2 bg-[#164B35] hover:bg-[#113C2A] disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors duration-150 active:scale-[0.99]">
         <span>{{ loading ? 'Saving...' : 'Continue' }}</span>
         <ArrowRight v-if="!loading" :size="16" :stroke-width="1.5" />
       </button>

@@ -141,7 +141,7 @@ onUnmounted(stopScanner)
             <button
               type="submit"
               :disabled="loading"
-              class="flex-1 h-11 bg-ink hover:bg-white disabled:opacity-50 text-canvas text-sm font-medium rounded-lg transition-colors">
+              class="flex-1 h-11 bg-[#164B35] hover:bg-[#113C2A] disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors">
               {{ loading ? 'Verifying...' : 'Verify & mark used' }}
             </button>
             <button

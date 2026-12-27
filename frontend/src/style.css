@@ -1,44 +1,117 @@
 @import "tailwindcss";
 
-/* EcoGrid Civic Graphite-Slate Design System */
-@theme {
-  --color-canvas:        #111413;
-  --color-surface:       #171b19;
-  --color-surface-raised:#1f2522;
-  --color-surface-deep:  #0c0f0e;
-  --color-hairline:      rgba(236, 240, 238, 0.08);
-  --color-hairline-strong: rgba(236, 240, 238, 0.14);
-  --color-ink:           #edf1ee;
-  --color-ink-secondary: #a2aba6;
-  --color-ink-muted:     #737d78;
-  --color-sage:          #34d399;
-  --color-sage-muted:    rgba(52, 211, 153, 0.12);
-  --color-amber:         #e5a93c;
-  --color-amber-muted:   rgba(229, 169, 60, 0.12);
-  --color-slate-blue:    #60a5fa;
-  --color-slate-blue-muted: rgba(96, 165, 250, 0.12);
-  --color-danger:        #e5484d;
-  --color-danger-muted:  rgba(229, 72, 77, 0.12);
+/* EcoGrid Swiss Editorial & Enterprise Operations Design System
+ * Light Mode (default): Warm Ivory (#F7F6F2), White (#FFFFFF), Charcoal (#202824)
+ * Dark Mode: Neutral Charcoal (#141615) — NOT a monotone green wash
+ * Forest green (#164B35) is a restrained brand accent only.
+ */
+:root,
+[data-theme="light"] {
+  --eg-canvas: #F7F6F2;
+  --eg-surface: #FFFFFF;
+  --eg-surface-raised: #F0EFEA;
+  --eg-surface-deep: #EAE8E1;
+  --eg-hairline: #E3E6DF;
+  --eg-hairline-strong: #CFD4CA;
+  --eg-ink: #202824;
+  --eg-ink-secondary: #4D5752;
+  --eg-ink-muted: #737D77;
+
+  /* Richer, balanced light-mode semantic palette */
+  --eg-sage: #166544;
+  --eg-sage-hover: #104D33;
+  --eg-sage-muted: #E3F2EA;
+  --eg-forest: #164B35;
+  --eg-deep-forest: #202824;
+  --eg-steel: #2E6F9E;
+  --eg-steel-muted: #E5F0F8;
+  --eg-amber: #C47A1E;
+  --eg-amber-solid: #D99B55;
+  --eg-amber-muted: #FDF0DE;
+  --eg-danger: #BF4E39;
+  --eg-danger-solid: #C86B55;
+  --eg-danger-muted: #FCEAE6;
+
+  --eg-shadow-card: 0 1px 2px rgba(32, 40, 36, 0.04);
+  --eg-shadow-elevated: 0 6px 20px rgba(32, 40, 36, 0.08);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --eg-canvas: #141615;
+  --eg-surface: #1B1E1D;
+  --eg-surface-raised: #242826;
+  --eg-surface-deep: #0F1110;
+  --eg-hairline: #2B302E;
+  --eg-hairline-strong: #3A403E;
+  --eg-ink: #F2F2EE;
+  --eg-ink-secondary: #B7BDB9;
+  --eg-ink-muted: #8A928D;
+
+  /* Balanced neutral-dark accents (multi-hued, zero green wash) */
+  --eg-sage: #3D9970;
+  --eg-sage-hover: #49A87E;
+  --eg-sage-muted: rgba(61, 153, 112, 0.14);
+  --eg-forest: #2A6E50;
+  --eg-deep-forest: #111312;
+  --eg-steel: #729DC0;
+  --eg-steel-muted: rgba(114, 157, 192, 0.15);
+  --eg-amber: #E0A866;
+  --eg-amber-solid: #D99B55;
+  --eg-amber-muted: rgba(217, 155, 85, 0.15);
+  --eg-danger: #DC836E;
+  --eg-danger-solid: #C86B55;
+  --eg-danger-muted: rgba(200, 107, 85, 0.16);
+
+  --eg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --eg-shadow-elevated: 0 10px 28px rgba(0, 0, 0, 0.44);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--eg-canvas);
+  --color-surface: var(--eg-surface);
+  --color-surface-raised: var(--eg-surface-raised);
+  --color-surface-deep: var(--eg-surface-deep);
+  --color-hairline: var(--eg-hairline);
+  --color-hairline-strong: var(--eg-hairline-strong);
+  --color-ink: var(--eg-ink);
+  --color-ink-secondary: var(--eg-ink-secondary);
+  --color-ink-muted: var(--eg-ink-muted);
+  --color-sage: var(--eg-sage);
+  --color-sage-muted: var(--eg-sage-muted);
+  --color-forest: var(--eg-forest);
+  --color-deep-forest: var(--eg-deep-forest);
+  --color-slate-blue: var(--eg-steel);
+  --color-slate-blue-muted: var(--eg-steel-muted);
+  --color-amber: var(--eg-amber);
+  --color-amber-muted: var(--eg-amber-muted);
+  --color-danger: var(--eg-danger);
+  --color-danger-muted: var(--eg-danger-muted);
 }
 
 @layer base {
   html {
-    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--eg-canvas);
+    color: var(--eg-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--eg-canvas);
+    color: var(--eg-ink);
     margin: 0;
+  }
+
+  h1, h2, h3, .font-heading {
+    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
   }
 }
 
 .font-display {
-  font-family: 'Newsreader', Georgia, serif;
+  font-family: 'Manrope', 'Inter', system-ui, sans-serif;
 }
 
 .font-mono-tabular {
@@ -50,50 +123,108 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Purposeful, restrained motion — one ease-out curve */
+.eg-card {
+  background-color: var(--eg-surface);
+  border: 1px solid var(--eg-hairline);
+  box-shadow: var(--eg-shadow-card);
+  border-radius: 0.5rem;
+}
+
+.eg-card-hover {
+  background-color: var(--eg-surface);
+  border: 1px solid var(--eg-hairline);
+  box-shadow: var(--eg-shadow-card);
+  border-radius: 0.5rem;
+  transition: border-color 0.15s ease;
+}
+.eg-card-hover:hover {
+  border-color: var(--eg-hairline-strong);
+}
+
+/* Primary action button utility */
+.eg-btn-primary {
+  background-color: var(--eg-sage);
+  color: #FFFFFF;
+  border-radius: 0.375rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+}
+.eg-btn-primary:hover {
+  background-color: var(--eg-sage-hover);
+}
+
+/* Subtle shimmer skeleton */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--eg-surface-raised) 25%,
+    var(--eg-surface-deep) 50%,
+    var(--eg-surface-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 0.375rem;
+}
+
+/* Restrained entrance */
 @keyframes fadeRise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-
 .animate-enter {
-  animation: fadeRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeRise 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-
 .animate-enter-delay-1 {
-  animation: fadeRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+  animation: fadeRise 0.25s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
 }
-
 .animate-enter-delay-2 {
-  animation: fadeRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  animation: fadeRise 0.25s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
-/* Vue list transitions */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.14s ease;
+}
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+}
+
 .list-enter-active,
 .list-leave-active {
-  transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 .list-enter-from,
 .list-leave-to {
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(4px);
 }
 
-/* Leaflet dark-mode integration */
+/* Leaflet adaptive theme */
 .leaflet-container {
-  background-color: #0c0f0e;
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  background-color: var(--eg-surface-deep);
+  font-family: 'Inter', system-ui, sans-serif;
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background-color: #171b19;
-  color: #edf1ee;
-  border: 1px solid rgba(236, 240, 238, 0.12);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background-color: var(--eg-surface);
+  color: var(--eg-ink);
+  border: 1px solid var(--eg-hairline-strong);
+  box-shadow: var(--eg-shadow-elevated);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--eg-hairline-strong);
+  border-radius: 999px;
 }

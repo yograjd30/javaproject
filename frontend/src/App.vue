@@ -1,4 +1,7 @@
 <template>
-  <!-- router-view renders whichever component matches the current URL -->
-  <RouterView />
+  <RouterView v-slot="{ Component }">
+    <transition name="page" mode="out-in">
+      <component :is="Component" />
+    </transition>
+  </RouterView>
 </template>

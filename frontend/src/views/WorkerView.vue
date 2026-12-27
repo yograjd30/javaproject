@@ -173,7 +173,7 @@ onUnmounted(() => clearInterval(gpsInterval))
           <button
             v-if="!gpsActive"
             @click="startGPS"
-            class="h-9 px-3.5 inline-flex items-center gap-2 bg-ink hover:bg-white text-canvas text-xs font-medium rounded-lg transition-colors duration-150 active:scale-[0.98] whitespace-nowrap">
+            class="h-9 px-3.5 inline-flex items-center gap-2 bg-[#164B35] hover:bg-[#113C2A] text-white text-xs font-medium rounded-lg transition-colors duration-150 active:scale-[0.98] whitespace-nowrap">
             <Navigation :size="14" :stroke-width="1.5" />
             <span>Start GPS</span>
           </button>

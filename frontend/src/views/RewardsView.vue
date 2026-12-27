@@ -164,7 +164,7 @@ onMounted(loadRewards)
                   <button
                     @click="redeem(coupon)"
                     :disabled="summary.balance < coupon.cost || redeemingId === coupon.id"
-                    class="h-8 px-3 rounded-lg bg-ink hover:bg-white disabled:opacity-40 text-canvas text-xs font-medium transition-colors duration-150">
+                    class="h-8 px-3 rounded-lg bg-[#164B35] hover:bg-[#113C2A] disabled:opacity-40 text-white text-xs font-medium transition-colors duration-150">
                     {{ redeemingId === coupon.id ? 'Redeeming...' : 'Redeem' }}
                   </button>
                 </div>
