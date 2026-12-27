@@ -16,6 +16,8 @@ import com.waste.wastemanagement.repository.ComplaintRepository;
 public class ComplaintService {
 
     public static final double MERGE_RADIUS_METERS = 50.0;
+    public static final double VERIFY_RADIUS_METERS = 100.0;
+    private static final int MAX_PHOTO_DATA_URL_LENGTH = 5_500_000; // ~4 MB binary image
     private static final double EARTH_RADIUS_METERS = 6_371_000.0;
 
     public record SubmitResult(ComplaintDTO complaint, boolean merged) {}
@@ -101,25 +103,90 @@ public class ComplaintService {
         repository.save(c);
     }
 
-    // Mark as cleaned - Clear cache when status changes; awards Green Points only when photoVerified is true
+    // Mark as cleaned with mandatory after photo + server-side 100 m geofence check
     @CacheEvict(value = {"complaints", "worker-complaints"}, allEntries = true)
     public void markCleaned(String id) {
-        markCleaned(id, false, null);
+        throw new IllegalStateException("After photo and GPS coordinates are required to mark a task cleaned");
     }
 
     @CacheEvict(value = {"complaints", "worker-complaints"}, allEntries = true)
-    public ComplaintDTO markCleaned(String id, boolean photoVerified, String afterPhotoUrl) {
-        Complaint c = repository.findById(id).orElseThrow();
+    public ComplaintDTO markCleanedWithVerification(String id,
+                                                    String afterPhotoUrl,
+                                                    Double workerLat,
+                                                    Double workerLng) {
+        Complaint c = repository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Complaint not found"));
+
+        if (afterPhotoUrl == null || afterPhotoUrl.isBlank()) {
+            throw new IllegalArgumentException("An after photo is required to complete this task");
+        }
+        if (!afterPhotoUrl.startsWith("data:image/")) {
+            throw new IllegalArgumentException("After photo must be a valid image upload");
+        }
+        if (afterPhotoUrl.length() > MAX_PHOTO_DATA_URL_LENGTH) {
+            throw new IllegalArgumentException("After photo exceeds the maximum allowed size (~4 MB)");
+        }
+
+        Double distanceMeters = null;
+        if (c.getLatitude() != null && c.getLongitude() != null) {
+            if (workerLat == null || workerLng == null) {
+                throw new IllegalArgumentException("Worker GPS location is required to verify proximity within 100 m");
+            }
+            distanceMeters = haversineMeters(c.getLatitude(), c.getLongitude(), workerLat, workerLng);
+            if (distanceMeters > VERIFY_RADIUS_METERS) {
+                long rounded = Math.round(distanceMeters);
+                throw new IllegalStateException(
+                        "You must be within 100 m of the task location (currently " + rounded + " m away)");
+            }
+            distanceMeters = Math.round(distanceMeters * 10.0) / 10.0;
+        }
+
         c.setStatus("CLEANED");
-        c.setPhotoVerified(photoVerified);
-        if (afterPhotoUrl != null && !afterPhotoUrl.isBlank()) {
-            c.setAfterPhotoUrl(afterPhotoUrl);
-        }
-        if (photoVerified) {
-            rewardsService.awardForVerifiedComplaint(c);
-        }
+        c.setPhotoVerified(true);
+        c.setAfterPhotoUrl(afterPhotoUrl);
+        c.setVerifiedDistanceMeters(distanceMeters);
+        c.setCitizenConfirmation("PENDING");
+        c.setReopenReason(null);
+        rewardsService.awardForVerifiedComplaint(c);
+
         Complaint saved = repository.save(c);
         return convertToDTO(saved);
+    }
+
+    // Reporting citizen confirms cleanup
+    @CacheEvict(value = {"complaints", "worker-complaints"}, allEntries = true)
+    public ComplaintDTO confirmCleaned(String id, String username) {
+        Complaint c = repository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Complaint not found"));
+        ensureReporter(c, username);
+        if (!"CLEANED".equals(c.getStatus())) {
+            throw new IllegalStateException("Only CLEANED tasks can be confirmed");
+        }
+        c.setCitizenConfirmation("CONFIRMED");
+        return convertToDTO(repository.save(c));
+    }
+
+    // Reporting citizen reopens cleanup with a reason
+    @CacheEvict(value = {"complaints", "worker-complaints"}, allEntries = true)
+    public ComplaintDTO reopenComplaint(String id, String username, String reason) {
+        Complaint c = repository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Complaint not found"));
+        ensureReporter(c, username);
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("A reason is required to reopen a report");
+        }
+        c.setStatus(c.getAssignedWorker() != null && !c.getAssignedWorker().isBlank() ? "ASSIGNED" : "NEW");
+        c.setCitizenConfirmation("REOPENED");
+        c.setReopenReason(reason.trim());
+        return convertToDTO(repository.save(c));
+    }
+
+    private void ensureReporter(Complaint c, String username) {
+        List<String> reporters = ensureReporters(c);
+        boolean isReporter = reporters.contains(username) || username.equals(c.getUserName());
+        if (!isReporter) {
+            throw new SecurityException("Only a reporting citizen for this task can confirm or reopen it");
+        }
     }
 
     // Admin rejects a fake report and reverses any previously awarded points
@@ -187,7 +254,11 @@ public class ComplaintService {
         dto.setReportCount(Math.max(1, reporters.size()));
         dto.setPriority(complaint.getPriority() != null ? complaint.getPriority() : computePriority(reporters.size()));
         dto.setPhotoVerified(complaint.isPhotoVerified());
+        dto.setBeforePhotoUrl(complaint.getBeforePhotoUrl());
         dto.setAfterPhotoUrl(complaint.getAfterPhotoUrl());
+        dto.setVerifiedDistanceMeters(complaint.getVerifiedDistanceMeters());
+        dto.setCitizenConfirmation(complaint.getCitizenConfirmation());
+        dto.setReopenReason(complaint.getReopenReason());
         dto.setRewardsProcessed(complaint.isRewardsProcessed());
         dto.setRejectionReason(complaint.getRejectionReason());
         return dto;
@@ -204,6 +275,10 @@ public class ComplaintService {
         complaint.setWasteType(dto.getWasteType());
         complaint.setLatitude(dto.getLatitude());
         complaint.setLongitude(dto.getLongitude());
+        if (dto.getBeforePhotoUrl() != null && dto.getBeforePhotoUrl().startsWith("data:image/")
+                && dto.getBeforePhotoUrl().length() <= MAX_PHOTO_DATA_URL_LENGTH) {
+            complaint.setBeforePhotoUrl(dto.getBeforePhotoUrl());
+        }
         return complaint;
     }
 }

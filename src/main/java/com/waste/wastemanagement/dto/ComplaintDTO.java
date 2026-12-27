@@ -23,7 +23,11 @@ public class ComplaintDTO implements Serializable {
     private int reportCount;
     private String priority;
     private boolean photoVerified;
+    private String beforePhotoUrl;
     private String afterPhotoUrl;
+    private Double verifiedDistanceMeters;
+    private String citizenConfirmation;
+    private String reopenReason;
     private boolean rewardsProcessed;
     private String rejectionReason;
 }

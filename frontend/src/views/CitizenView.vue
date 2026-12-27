@@ -1,21 +1,72 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { Crosshair, Send, CheckCircle2, AlertCircle, MapPin, Users } from 'lucide-vue-next'
+import { Crosshair, Send, CheckCircle2, AlertCircle, MapPin, Users, Camera, RotateCcw } from 'lucide-vue-next'
 import { user } from '../composables/useUser.js'
 import NavBar from '../components/NavBar.vue'
 import { API_BASE } from '../config.js'
 
-const name         = ref(user.email || '')
-const location     = ref('')
-const issue        = ref('')
-const wasteType    = ref('MIXED')
-const lat          = ref(null)
-const lng          = ref(null)
-const successMsg   = ref('')
-const error        = ref('')
-const loading      = ref(false)
-const myComplaints = ref([])
-const loadingList  = ref(true)
+const name           = ref(user.email || '')
+const location       = ref('')
+const issue          = ref('')
+const wasteType      = ref('MIXED')
+const lat            = ref(null)
+const lng            = ref(null)
+const beforePhotoUrl = ref('')
+const successMsg     = ref('')
+const error          = ref('')
+const loading        = ref(false)
+const myComplaints   = ref([])
+const loadingList    = ref(true)
+
+function handleBeforePhoto(e) {
+  const file = e.target.files?.[0]
+  if (!file) { beforePhotoUrl.value = ''; return }
+  if (!file.type.startsWith('image/')) {
+    error.value = 'Please choose an image file'
+    return
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    error.value = 'Before photo must be under 3 MB'
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => { beforePhotoUrl.value = reader.result }
+  reader.readAsDataURL(file)
+}
+
+async function confirmCleanup(c) {
+  error.value = ''
+  const res = await fetch(API_BASE + `/api/complaints/${c.id}/confirm`, {
+    method: 'POST',
+    credentials: 'include',
+  })
+  const data = await res.json()
+  if (res.ok) {
+    successMsg.value = 'Cleanup confirmed. Thank you for verifying.'
+    await loadMyComplaints()
+  } else {
+    error.value = data.error || 'Could not confirm cleanup'
+  }
+}
+
+async function reopenCleanup(c) {
+  const reason = window.prompt('Why are you reopening this complaint?')
+  if (!reason || !reason.trim()) return
+  error.value = ''
+  const res = await fetch(API_BASE + `/api/complaints/${c.id}/reopen`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason: reason.trim() }),
+    credentials: 'include',
+  })
+  const data = await res.json()
+  if (res.ok) {
+    successMsg.value = 'Complaint reopened and sent back to the crew.'
+    await loadMyComplaints()
+  } else {
+    error.value = data.error || 'Could not reopen complaint'
+  }
+}
 
 const wasteTypes = [
   { value: 'MIXED',        label: 'Mixed waste' },
@@ -51,12 +102,13 @@ async function submit() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      userName:  name.value,
-      location:  location.value,
-      issue:     issue.value,
-      wasteType: wasteType.value,
-      latitude:  lat.value !== null ? Number(lat.value) : null,
-      longitude: lng.value !== null ? Number(lng.value) : null,
+      userName:       name.value,
+      location:       location.value,
+      issue:          issue.value,
+      wasteType:      wasteType.value,
+      latitude:       lat.value !== null ? Number(lat.value) : null,
+      longitude:      lng.value !== null ? Number(lng.value) : null,
+      beforePhotoUrl: beforePhotoUrl.value || null,
     }),
     credentials: 'include',
   })
@@ -67,12 +119,13 @@ async function submit() {
     successMsg.value = data.merged
       ? `Joined existing nearby task — ${data.reportCount} people reported this (priority: ${data.priority})`
       : 'Report submitted to the dispatch queue'
-    name.value      = user.email || ''
-    location.value  = ''
-    issue.value     = ''
-    wasteType.value = 'MIXED'
-    lat.value       = null
-    lng.value       = null
+    name.value           = user.email || ''
+    location.value       = ''
+    issue.value          = ''
+    wasteType.value      = 'MIXED'
+    lat.value            = null
+    lng.value            = null
+    beforePhotoUrl.value = ''
     await loadMyComplaints()
   } else {
     error.value = 'Failed to submit complaint. Please try again.'
@@ -227,6 +280,16 @@ onMounted(async () => {
                 class="w-full bg-surface-deep border border-hairline text-ink text-sm rounded-lg p-3.5 focus:outline-none focus:border-sage placeholder-ink-muted resize-none transition-colors duration-150"></textarea>
             </div>
 
+            <div>
+              <label class="text-xs text-ink-secondary mb-1.5 block">Before photo (optional)</label>
+              <label class="flex items-center gap-2 h-10 px-3 rounded-lg bg-surface-deep border border-hairline text-xs text-ink-secondary hover:border-sage/50 cursor-pointer transition-colors">
+                <Camera :size="15" :stroke-width="1.5" />
+                <span>{{ beforePhotoUrl ? 'Photo attached (click to change)' : 'Upload before photo' }}</span>
+                <input type="file" accept="image/*" class="hidden" @change="handleBeforePhoto" />
+              </label>
+              <img v-if="beforePhotoUrl" :src="beforePhotoUrl" alt="Before preview" class="mt-2 h-24 w-auto rounded-lg border border-hairline object-cover" />
+            </div>
+
             <button
               @click="submit"
               :disabled="loading"
@@ -296,6 +359,46 @@ onMounted(async () => {
               </div>
               <p class="text-sm text-ink font-medium">{{ c.issue }}</p>
               <p class="text-xs text-ink-muted font-mono-tabular mt-1 truncate">{{ c.location }}</p>
+              <p v-if="c.citizenConfirmation === 'REOPENED' && c.reopenReason" class="text-xs text-amber mt-1.5">
+                Reopened: {{ c.reopenReason }}
+              </p>
+
+              <!-- Side-by-side Before / After photos -->
+              <div v-if="c.beforePhotoUrl || c.afterPhotoUrl" class="grid grid-cols-2 gap-3 mt-3 max-w-md">
+                <div class="bg-surface-deep border border-hairline rounded-lg p-2">
+                  <div class="text-[11px] text-ink-muted mb-1">Before</div>
+                  <img v-if="c.beforePhotoUrl" :src="c.beforePhotoUrl" alt="Before cleanup" class="w-full h-28 object-cover rounded" />
+                  <div v-else class="h-28 flex items-center justify-center text-[11px] text-ink-muted">No photo</div>
+                </div>
+                <div class="bg-surface-deep border border-hairline rounded-lg p-2">
+                  <div class="text-[11px] text-ink-muted mb-1">After</div>
+                  <img v-if="c.afterPhotoUrl" :src="c.afterPhotoUrl" alt="After cleanup" class="w-full h-28 object-cover rounded" />
+                  <div v-else class="h-28 flex items-center justify-center text-[11px] text-ink-muted">Pending</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:items-end gap-2 shrink-0">
+              <span
+                v-if="c.citizenConfirmation === 'CONFIRMED'"
+                class="text-xs text-sage font-medium inline-flex items-center gap-1">
+                <CheckCircle2 :size="14" :stroke-width="1.5" />
+                <span>Confirmed by you</span>
+              </span>
+              <div v-else-if="c.status === 'CLEANED'" class="flex items-center gap-2">
+                <button
+                  @click="confirmCleanup(c)"
+                  class="h-8 px-3 rounded-lg bg-sage-muted border border-sage/30 hover:border-sage/60 text-sage text-xs font-medium inline-flex items-center gap-1.5">
+                  <CheckCircle2 :size="13" :stroke-width="1.5" />
+                  <span>Confirm</span>
+                </button>
+                <button
+                  @click="reopenCleanup(c)"
+                  class="h-8 px-3 rounded-lg bg-amber-muted border border-amber/30 hover:border-amber/60 text-amber text-xs font-medium inline-flex items-center gap-1.5">
+                  <RotateCcw :size="13" :stroke-width="1.5" />
+                  <span>Reopen</span>
+                </button>
+              </div>
             </div>
           </article>
         </div>

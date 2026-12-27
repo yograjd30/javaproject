@@ -7,6 +7,9 @@ export default defineConfig({
     vue(),
     tailwindcss(), // Tailwind CSS v4 — no config file needed!
   ],
+  optimizeDeps: {
+    exclude: ['maplibre-gl'],
+  },
   build: {
     outDir: '../src/main/resources/static',
     emptyOutDir: true

@@ -6,6 +6,7 @@ import com.waste.wastemanagement.model.Coupon;
 import com.waste.wastemanagement.model.CouponRedemption;
 import com.waste.wastemanagement.model.WorkerLocation;
 import com.waste.wastemanagement.repository.WorkerLocationRepository;
+import com.waste.wastemanagement.service.BinService;
 import com.waste.wastemanagement.service.ComplaintService;
 import com.waste.wastemanagement.service.RewardsService;
 import com.waste.wastemanagement.service.UserService;
@@ -28,17 +29,20 @@ public class ApiController {
     private final WorkerLocationService locationService;
     private final WorkerLocationRepository locationRepository;
     private final RewardsService rewardsService;
+    private final BinService binService;
 
     public ApiController(ComplaintService complaintService,
                          UserService userService,
                          WorkerLocationService locationService,
                          WorkerLocationRepository locationRepository,
-                         RewardsService rewardsService) {
+                         RewardsService rewardsService,
+                         BinService binService) {
         this.complaintService = complaintService;
         this.userService = userService;
         this.locationService = locationService;
         this.locationRepository = locationRepository;
         this.rewardsService = rewardsService;
+        this.binService = binService;
     }
 
     // ─────────────────────────────────────────────────────────
@@ -62,6 +66,9 @@ public class ApiController {
         Double lng = parseDouble(body.get("longitude"));
         dto.setLatitude(lat);
         dto.setLongitude(lng);
+        if (body.get("beforePhotoUrl") != null) {
+            dto.setBeforePhotoUrl(body.get("beforePhotoUrl").toString());
+        }
 
         String location = body.get("location") != null ? body.get("location").toString() : "";
         if (lat != null && lng != null && !location.contains("GPS:") && !location.contains("Lat:")) {
@@ -90,6 +97,37 @@ public class ApiController {
     @GetMapping("/my-complaints")
     public ResponseEntity<List<ComplaintDTO>> getMySubmittedComplaints(Authentication authentication) {
         return ResponseEntity.ok(complaintService.getComplaintsByReporter(authentication.getName()));
+    }
+
+    // POST /api/complaints/{id}/confirm
+    // Reporting citizen confirms the cleanup
+    @PostMapping("/complaints/{id}/confirm")
+    public ResponseEntity<?> confirmComplaint(@PathVariable String id, Authentication authentication) {
+        try {
+            ComplaintDTO updated = complaintService.confirmCleaned(id, authentication.getName());
+            return ResponseEntity.ok(Map.of("success", true, "complaint", updated));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // POST /api/complaints/{id}/reopen
+    // Reporting citizen reopens the complaint with a reason
+    @PostMapping("/complaints/{id}/reopen")
+    public ResponseEntity<?> reopenComplaint(@PathVariable String id,
+                                             @RequestBody Map<String, String> body,
+                                             Authentication authentication) {
+        try {
+            ComplaintDTO updated = complaintService.reopenComplaint(
+                    id, authentication.getName(), body.get("reason"));
+            return ResponseEntity.ok(Map.of("success", true, "complaint", updated));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     private Double parseDouble(Object value) {
@@ -140,6 +178,29 @@ public class ApiController {
         return ResponseEntity.ok(locations);
     }
 
+    // GET /api/admin/workers/locations
+    // Returns the latest GPS position for every worker (used by 3D city map)
+    @GetMapping("/admin/workers/locations")
+    public ResponseEntity<List<Map<String, Object>>> getAllWorkersLatestLocations() {
+        List<AppUser> workers = userService.getAllWorkers();
+        List<Map<String, Object>> result = new java.util.ArrayList<>();
+        for (AppUser w : workers) {
+            List<WorkerLocation> recent = locationRepository
+                    .findTop10ByWorkerUsernameOrderByTimestampDesc(w.getUsername());
+            if (!recent.isEmpty()) {
+                WorkerLocation latest = recent.get(0);
+                result.add(Map.of(
+                        "username", w.getUsername(),
+                        "displayName", w.getDisplayName() != null ? w.getDisplayName() : w.getUsername(),
+                        "latitude", latest.getLatitude(),
+                        "longitude", latest.getLongitude(),
+                        "timestamp", latest.getTimestamp() != null ? latest.getTimestamp().toString() : ""
+                ));
+            }
+        }
+        return ResponseEntity.ok(result);
+    }
+
     // ─────────────────────────────────────────────────────────
     // WORKER role
     // ─────────────────────────────────────────────────────────
@@ -153,16 +214,21 @@ public class ApiController {
     }
 
     // POST /api/worker/clean
-    // Worker marks a complaint as cleaned (Green Points awarded only when photoVerified=true)
-    // Body: { complaintId, photoVerified, afterPhotoUrl }
+    // Worker must upload an after photo and be within 100 m of the task (checked on server)
+    // Body: { complaintId, afterPhotoUrl, lat, lng }
     @PostMapping("/worker/clean")
     public ResponseEntity<?> markCleaned(@RequestBody Map<String, Object> body) {
-        String id = body.get("complaintId") != null ? body.get("complaintId").toString() : null;
-        boolean photoVerified = Boolean.TRUE.equals(body.get("photoVerified"))
-                || "true".equalsIgnoreCase(String.valueOf(body.get("photoVerified")));
-        String afterPhotoUrl = body.get("afterPhotoUrl") != null ? body.get("afterPhotoUrl").toString() : null;
-        ComplaintDTO updated = complaintService.markCleaned(id, photoVerified, afterPhotoUrl);
-        return ResponseEntity.ok(Map.of("success", true, "complaint", updated));
+        try {
+            String id = body.get("complaintId") != null ? body.get("complaintId").toString() : null;
+            String afterPhotoUrl = body.get("afterPhotoUrl") != null ? body.get("afterPhotoUrl").toString() : null;
+            Double workerLat = parseDouble(body.get("lat"));
+            Double workerLng = parseDouble(body.get("lng"));
+            ComplaintDTO updated = complaintService.markCleanedWithVerification(
+                    id, afterPhotoUrl, workerLat, workerLng);
+            return ResponseEntity.ok(Map.of("success", true, "complaint", updated));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     // ─────────────────────────────────────────────────────────
@@ -264,6 +330,32 @@ public class ApiController {
                     "username", created.getUsername(),
                     "role", created.getRole()
             ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // ADMIN: Simulated Smart Bin Overflow Prediction
+    // ─────────────────────────────────────────────────────────
+
+    // GET /api/admin/bins
+    @GetMapping("/admin/bins")
+    public ResponseEntity<List<Map<String, Object>>> getBins() {
+        return ResponseEntity.ok(binService.getAllBinPredictions());
+    }
+
+    // POST /api/admin/bins/{binId}/reading
+    // Body: { fillPercent, emptied }
+    @PostMapping("/admin/bins/{binId}/reading")
+    public ResponseEntity<?> addBinReading(@PathVariable String binId,
+                                           @RequestBody Map<String, Object> body) {
+        try {
+            boolean emptied = Boolean.TRUE.equals(body.get("emptied"))
+                    || "true".equalsIgnoreCase(String.valueOf(body.get("emptied")));
+            Double fill = parseDouble(body.get("fillPercent"));
+            double fillVal = fill != null ? fill : 0.0;
+            return ResponseEntity.ok(binService.addReading(binId, fillVal, emptied));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

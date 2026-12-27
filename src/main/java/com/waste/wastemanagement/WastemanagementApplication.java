@@ -1,10 +1,12 @@
 package com.waste.wastemanagement;
 
 import com.waste.wastemanagement.model.AppUser;
+import com.waste.wastemanagement.model.BinReading;
 import com.waste.wastemanagement.model.Complaint;
 import com.waste.wastemanagement.model.Coupon;
 import com.waste.wastemanagement.model.PointLedger;
 import com.waste.wastemanagement.model.WorkerLocation;
+import com.waste.wastemanagement.repository.BinReadingRepository;
 import com.waste.wastemanagement.repository.ComplaintRepository;
 import com.waste.wastemanagement.repository.CouponRepository;
 import com.waste.wastemanagement.repository.PointLedgerRepository;
@@ -35,6 +37,7 @@ public class WastemanagementApplication {
                                 WorkerLocationRepository workerLocationRepository,
                                 CouponRepository couponRepository,
                                 PointLedgerRepository pointLedgerRepository,
+                                BinReadingRepository binReadingRepository,
                                 PasswordEncoder encoder) {
         return args -> {
             seedUser(userRepository, encoder, "admin", "admin123", "ADMIN", "Operations Lead", "Administration", 0);
@@ -71,34 +74,34 @@ public class WastemanagementApplication {
                 complaintRepository.saveAll(List.of(
                         new Complaint(null, "priya.sharma", "MG Road Metro Gate 2 (GPS: 12.9756, 77.6066)",
                                 "Smart bin #104 at 98% capacity — organic & plastic overflow near pedestrian crossing",
-                                "NEW", null, "ORGANIC", 12.9756, 77.6066, List.of("priya.sharma"), "NORMAL", false, null, false, null),
+                                "NEW", null, "ORGANIC", 12.9756, 77.6066, List.of("priya.sharma"), "NORMAL", false, null, null, null, null, null, false, null),
                         new Complaint(null, "rahul.verma", "Indiranagar 100ft Rd (GPS: 12.9784, 77.6408)",
                                 "Illegal construction debris & mixed waste dumped beside transformer",
-                                "NEW", null, "CONSTRUCTION", 12.9784, 77.6408, List.of("rahul.verma"), "NORMAL", false, null, false, null),
+                                "NEW", null, "CONSTRUCTION", 12.9784, 77.6408, List.of("rahul.verma"), "NORMAL", false, null, null, null, null, null, false, null),
                         new Complaint(null, "user1", "Koramangala 4th Block (GPS: 12.9352, 77.6245)",
                                 "E-waste & broken streetlamp batteries left outside community park",
-                                "NEW", null, "E_WASTE", 12.9352, 77.6245, List.of("user1"), "NORMAL", false, null, false, null),
+                                "NEW", null, "E_WASTE", 12.9352, 77.6245, List.of("user1"), "NORMAL", false, null, null, null, null, null, false, null),
                         new Complaint(null, "priya.sharma", "Jayanagar 4th Block Complex (GPS: 12.9250, 77.5938)",
                                 "Overflowing dry-waste container emitting foul odor near market entrance",
-                                "NEW", null, "PLASTIC", 12.9250, 77.5938, List.of("priya.sharma"), "NORMAL", false, null, false, null),
+                                "NEW", null, "PLASTIC", 12.9250, 77.5938, List.of("priya.sharma"), "NORMAL", false, null, null, null, null, null, false, null),
                         new Complaint(null, "rahul.verma", "HSR Layout Sector 2 (GPS: 12.9121, 77.6446)",
                                 "Blocked stormwater drain due to accumulated single-use plastic bags",
-                                "ASSIGNED", "worker1", "PLASTIC", 12.9121, 77.6446, List.of("rahul.verma", "user1"), "HIGH", false, null, false, null),
+                                "ASSIGNED", "worker1", "PLASTIC", 12.9121, 77.6446, List.of("rahul.verma", "user1"), "HIGH", false, null, null, null, null, null, false, null),
                         new Complaint(null, "user1", "Whitefield ITPL Main Rd (GPS: 12.9850, 77.7366)",
                                 "Commercial food-waste bin sensor offline and overflowing behind tech park",
-                                "ASSIGNED", "worker2", "ORGANIC", 12.9850, 77.7366, List.of("user1"), "NORMAL", false, null, false, null),
+                                "ASSIGNED", "worker2", "ORGANIC", 12.9850, 77.7366, List.of("user1"), "NORMAL", false, null, null, null, null, null, false, null),
                         new Complaint(null, "priya.sharma", "Malleshwaram 8th Cross (GPS: 13.0031, 77.5643)",
                                 "Fallen tree branches mixed with household garbage blocking footpath",
-                                "ASSIGNED", "worker3", "MIXED", 13.0031, 77.5643, List.of("priya.sharma"), "NORMAL", false, null, false, null),
+                                "ASSIGNED", "worker3", "MIXED", 13.0031, 77.5643, List.of("priya.sharma"), "NORMAL", false, null, null, null, null, null, false, null),
                         new Complaint(null, "user1", "Cubbon Park North Gate (GPS: 12.9791, 77.5913)",
                                 "Recyclable PET bottle bin full after weekend marathon event",
-                                "CLEANED", "worker1", "PLASTIC", 12.9791, 77.5913, List.of("user1"), "NORMAL", true, null, true, null),
+                                "CLEANED", "worker1", "PLASTIC", 12.9791, 77.5913, List.of("user1"), "NORMAL", true, null, null, 24.5, "PENDING", null, true, null),
                         new Complaint(null, "rahul.verma", "BTM Layout 2nd Stage (GPS: 12.9166, 77.6101)",
                                 "Medical & bio-hazard packaging improperly discarded near clinic",
-                                "CLEANED", "worker2", "MEDICAL", 12.9166, 77.6101, List.of("rahul.verma"), "NORMAL", true, null, true, null),
+                                "CLEANED", "worker2", "MEDICAL", 12.9166, 77.6101, List.of("rahul.verma"), "NORMAL", true, null, null, 18.0, "CONFIRMED", null, true, null),
                         new Complaint(null, "priya.sharma", "Hebbal Flyover Service Rd (GPS: 13.0358, 77.5970)",
                                 "Roadside litter pile cleared and sanitized by rapid-response crew",
-                                "CLEANED", "worker3", "MIXED", 13.0358, 77.5970, List.of("priya.sharma"), "NORMAL", true, null, true, null)
+                                "CLEANED", "worker3", "MIXED", 13.0358, 77.5970, List.of("priya.sharma"), "NORMAL", true, null, null, 31.2, "CONFIRMED", null, true, null)
                 ));
             }
 
@@ -125,6 +128,38 @@ public class WastemanagementApplication {
                         new WorkerLocation(null, "worker3", 13.0250, 77.5860, now.minusMinutes(9)),
                         new WorkerLocation(null, "worker3", 13.0140, 77.5750, now.minusMinutes(5)),
                         new WorkerLocation(null, "worker3", 13.0031, 77.5643, now.minusMinutes(1))
+                ));
+            }
+
+            if (binReadingRepository.count() == 0) {
+                LocalDateTime now = LocalDateTime.now();
+                binReadingRepository.saveAll(List.of(
+                        // BIN-101: rising rapidly -> full in ~1.2 hours (flagged)
+                        new BinReading(null, "BIN-101", "MG Road Metro Gate 2", "ORGANIC", 12.9756, 77.6066, 0, now.minusHours(8), true, true),
+                        new BinReading(null, "BIN-101", "MG Road Metro Gate 2", "ORGANIC", 12.9756, 77.6066, 44, now.minusHours(4), false, true),
+                        new BinReading(null, "BIN-101", "MG Road Metro Gate 2", "ORGANIC", 12.9756, 77.6066, 88, now, false, true),
+
+                        // BIN-102: rising steadily -> full in ~3.3 hours (flagged)
+                        new BinReading(null, "BIN-102", "Koramangala 4th Block", "PLASTIC", 12.9352, 77.6245, 0, now.minusHours(10), true, true),
+                        new BinReading(null, "BIN-102", "Koramangala 4th Block", "PLASTIC", 12.9352, 77.6245, 38, now.minusHours(5), false, true),
+                        new BinReading(null, "BIN-102", "Koramangala 4th Block", "PLASTIC", 12.9352, 77.6245, 75, now, false, true),
+
+                        // BIN-103: moderate -> full in ~10 hours
+                        new BinReading(null, "BIN-103", "Indiranagar 100ft Rd", "MIXED", 12.9784, 77.6408, 0, now.minusHours(12), true, true),
+                        new BinReading(null, "BIN-103", "Indiranagar 100ft Rd", "MIXED", 12.9784, 77.6408, 28, now.minusHours(6), false, true),
+                        new BinReading(null, "BIN-103", "Indiranagar 100ft Rd", "MIXED", 12.9784, 77.6408, 55, now, false, true),
+
+                        // BIN-104: rising quickly -> full in ~2 hours (flagged)
+                        new BinReading(null, "BIN-104", "HSR Layout Sector 2", "PLASTIC", 12.9121, 77.6446, 0, now.minusHours(9), true, true),
+                        new BinReading(null, "BIN-104", "HSR Layout Sector 2", "PLASTIC", 12.9121, 77.6446, 41, now.minusHours(4), false, true),
+                        new BinReading(null, "BIN-104", "HSR Layout Sector 2", "PLASTIC", 12.9121, 77.6446, 82, now, false, true),
+
+                        // BIN-105: slow fill -> full in ~20 hours
+                        new BinReading(null, "BIN-105", "Cubbon Park North Gate", "ORGANIC", 12.9791, 77.5913, 0, now.minusHours(10), true, true),
+                        new BinReading(null, "BIN-105", "Cubbon Park North Gate", "ORGANIC", 12.9791, 77.5913, 33, now, false, true),
+
+                        // BIN-106: only 1 reading since emptying -> "not enough data"
+                        new BinReading(null, "BIN-106", "Malleshwaram 8th Cross", "E_WASTE", 13.0031, 77.5643, 0, now.minusHours(2), true, true)
                 ));
             }
         };

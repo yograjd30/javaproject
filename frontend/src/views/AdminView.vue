@@ -1,17 +1,21 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { MapPin, RefreshCw, Ban, Gift, UserPlus } from 'lucide-vue-next'
 import NavBar from '../components/NavBar.vue'
 import { API_BASE } from '../config.js'
 
-const router     = useRouter()
-const complaints = ref([])
-const workers    = ref([])
-const coupons    = ref([])
-const loading    = ref(true)
-const filter     = ref('ALL')
-const toast      = ref('')
+const CityMap3D = defineAsyncComponent(() => import('../components/CityMap3D.vue'))
+
+const router          = useRouter()
+const complaints      = ref([])
+const workers         = ref([])
+const workerLocations = ref([])
+const coupons         = ref([])
+const bins            = ref([])
+const loading         = ref(true)
+const filter          = ref('ALL')
+const toast           = ref('')
 
 const newCouponName = ref('')
 const newCouponDesc = ref('')
@@ -22,15 +26,71 @@ const canteenPassword = ref('')
 const canteenDisplay  = ref('')
 
 async function loadData() {
-  const [cRes, wRes, cpRes] = await Promise.all([
-    fetch(API_BASE + '/api/admin/complaints', { credentials: 'include' }),
-    fetch(API_BASE + '/api/admin/workers',    { credentials: 'include' }),
-    fetch(API_BASE + '/api/admin/coupons',    { credentials: 'include' }),
+  const [cRes, wRes, wlRes, cpRes, bRes] = await Promise.all([
+    fetch(API_BASE + '/api/admin/complaints',        { credentials: 'include' }),
+    fetch(API_BASE + '/api/admin/workers',           { credentials: 'include' }),
+    fetch(API_BASE + '/api/admin/workers/locations', { credentials: 'include' }),
+    fetch(API_BASE + '/api/admin/coupons',           { credentials: 'include' }),
+    fetch(API_BASE + '/api/admin/bins',              { credentials: 'include' }),
   ])
-  if (cRes.ok)  complaints.value = await cRes.json()
-  if (wRes.ok)  workers.value    = await wRes.json()
-  if (cpRes.ok) coupons.value    = await cpRes.json()
+  if (cRes.ok)  complaints.value      = await cRes.json()
+  if (wRes.ok)  workers.value         = await wRes.json()
+  if (wlRes.ok) workerLocations.value = await wlRes.json()
+  if (cpRes.ok) coupons.value         = await cpRes.json()
+  if (bRes.ok)  bins.value            = await bRes.json()
   loading.value = false
+}
+
+async function assignFromBinMap({ bin, workerName }) {
+  // Match an open complaint near the clicked bin (or fall back to creating a task)
+  const target = complaints.value.find(c =>
+    c.status !== 'CLEANED' && c.status !== 'REJECTED' &&
+    c.location && c.location.toLowerCase().includes(bin.binName.split(' ')[0].toLowerCase())
+  )
+  if (target) {
+    await assign(target.id, workerName)
+    toast.value = `Assigned ${workerName} to ${bin.binName}`
+    await loadData()
+  } else {
+    const createRes = await fetch(API_BASE + '/api/complaints', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userName: 'admin',
+        location: bin.binName,
+        issue: `Overflow alert (${bin.currentFill}% full — ${bin.predictionLabel})`,
+        wasteType: bin.wasteType || 'MIXED',
+        latitude: bin.latitude,
+        longitude: bin.longitude,
+      }),
+      credentials: 'include',
+    })
+    if (createRes.ok) {
+      const data = await createRes.json()
+      await assign(data.complaint.id, workerName)
+      toast.value = `Created task & assigned ${workerName} to ${bin.binName}`
+      await loadData()
+    }
+  }
+}
+
+async function emptyBin(binId) {
+  const res = await fetch(API_BASE + `/api/admin/bins/${binId}/reading`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fillPercent: 0, emptied: true }),
+    credentials: 'include',
+  })
+  if (res.ok) {
+    toast.value = `Marked ${binId} as emptied (simulated reading)`
+    await loadData()
+  }
+}
+
+function binBarClass(fill) {
+  if (fill > 80) return 'bg-danger'
+  if (fill >= 50) return 'bg-amber'
+  return 'bg-sage'
 }
 
 async function rejectComplaint(c) {
@@ -334,6 +394,75 @@ function statusTextClass(status) {
         <span>{{ toast }}</span>
         <button @click="toast = ''" class="text-xs text-ink underline underline-offset-4">Dismiss</button>
       </div>
+
+      <!-- 3D City Map (lazy-loaded with WebGL fallback) -->
+      <div class="mt-8">
+        <CityMap3D
+          :bins="bins"
+          :complaints="complaints"
+          :workers="workers"
+          :worker-locations="workerLocations"
+          @assign-worker="assignFromBinMap" />
+      </div>
+
+      <!-- Bin overflow prediction (Simulated data) -->
+      <section class="mt-8 bg-surface border border-hairline rounded-xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-sm font-medium text-ink">Bin overflow prediction</h2>
+            <p class="text-xs text-ink-muted mt-0.5">Calculated from fill readings since last emptying. Bins expected full within 6 hours are flagged.</p>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded border border-amber/30 bg-amber-muted text-amber font-medium">
+            Simulated data
+          </span>
+        </div>
+
+        <div v-if="bins.length === 0" class="text-xs text-ink-muted py-6 text-center">No bin readings available</div>
+
+        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div
+            v-for="b in bins"
+            :key="b.binId"
+            class="bg-surface-deep border rounded-xl p-4"
+            :class="b.overflowSoon ? 'border-danger/50' : 'border-hairline'">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-ink truncate">{{ b.binName }}</div>
+                <div class="text-[11px] text-ink-muted font-mono-tabular">{{ b.binId }} · {{ b.wasteType }}</div>
+              </div>
+              <span
+                v-if="b.overflowSoon"
+                class="text-[11px] px-1.5 py-0.5 rounded border border-danger/30 bg-danger-muted text-danger font-medium whitespace-nowrap">
+                Full &le; 6h
+              </span>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between text-xs">
+              <span class="text-ink font-mono-tabular">{{ b.currentFill }}%</span>
+              <span :class="b.overflowSoon ? 'text-danger' : 'text-ink-secondary'" class="font-mono-tabular">
+                {{ b.predictionLabel }}
+              </span>
+            </div>
+            <div class="w-full h-1.5 bg-surface rounded-full mt-1.5 overflow-hidden">
+              <div
+                :class="binBarClass(b.currentFill)"
+                class="h-full rounded-full transition-[width] duration-300"
+                :style="{ width: Math.min(100, b.currentFill) + '%' }"></div>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between text-[11px] text-ink-muted">
+              <span class="font-mono-tabular">
+                {{ b.ratePerHour !== null ? `${b.ratePerHour}%/hr` : 'no trend' }} · {{ b.readingsSinceEmpty }} readings
+              </span>
+              <button
+                @click="emptyBin(b.binId)"
+                class="text-sage hover:underline">
+                Mark emptied
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-8">
         <section class="lg:col-span-7 bg-surface border border-hairline rounded-xl p-6">

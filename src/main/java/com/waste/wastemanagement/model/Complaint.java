@@ -31,7 +31,11 @@ public class Complaint implements Serializable {
     private String priority = "NORMAL"; // NORMAL, HIGH, URGENT
 
     private boolean photoVerified;
+    private String beforePhotoUrl;
     private String afterPhotoUrl;
+    private Double verifiedDistanceMeters;
+    private String citizenConfirmation; // PENDING, CONFIRMED, REOPENED
+    private String reopenReason;
     private boolean rewardsProcessed;
     private String rejectionReason;
 }
