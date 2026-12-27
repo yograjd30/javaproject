@@ -1,22 +1,28 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { AlertCircle, CheckCircle2, Shield, Truck, User } from 'lucide-vue-next'
 import { API_BASE } from '../config.js'
 
 const router   = useRouter()
 const username = ref('')
 const password = ref('')
-const role     = ref('USER')  // Default role
+const role     = ref('USER')
 const error    = ref('')
 const success  = ref('')
 const loading  = ref(false)
+
+const roleOptions = [
+  { value: 'USER', label: 'Citizen', icon: User },
+  { value: 'WORKER', label: 'Crew', icon: Truck },
+  { value: 'ADMIN', label: 'Admin', icon: Shield },
+]
 
 async function register() {
   error.value   = ''
   success.value = ''
   loading.value = true
 
-  // Send registration data as JSON to Spring Boot
   const res = await fetch(API_BASE + '/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -32,8 +38,7 @@ async function register() {
   const data = await res.json()
 
   if (res.ok) {
-    success.value = data.message
-    // Auto-redirect to login after 1.5 seconds
+    success.value = data.message || 'Account created. Redirecting to sign in'
     setTimeout(() => router.push('/login'), 1500)
   } else {
     error.value = data.error || 'Registration failed'
@@ -42,67 +47,88 @@ async function register() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#0a192f] flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-[#112240] rounded-2xl p-8 border border-[#1d3461] shadow-2xl">
-
-      <!-- Header -->
-      <div class="text-center mb-8">
-        <div class="text-4xl mb-3">📝</div>
-        <h1 class="text-2xl font-bold text-[#ccd6f6]">Create Account</h1>
-        <p class="text-[#8892b0] text-sm mt-1">Join the Waste Management System</p>
+  <div class="min-h-screen bg-canvas flex items-center justify-center p-6">
+    <div class="w-full max-w-md bg-surface rounded-2xl p-8 border border-hairline animate-enter">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 mb-8">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="8" height="8" rx="2" fill="#34d399" />
+          <rect x="14" y="2" width="8" height="8" rx="2" fill="#34d399" fill-opacity="0.35" />
+          <rect x="2" y="14" width="8" height="8" rx="2" fill="#34d399" fill-opacity="0.35" />
+          <rect x="14" y="14" width="8" height="8" rx="2" fill="#34d399" />
+        </svg>
+        <span class="text-base font-medium tracking-tight text-ink">EcoGrid</span>
       </div>
 
-      <!-- Success message -->
-      <div v-if="success" class="mb-5 p-3 rounded-lg bg-green-900/30 border border-green-700 text-green-400 text-sm">
-        ✅ {{ success }}
+      <h1 class="text-2xl font-medium tracking-tight text-ink">Create account</h1>
+      <p class="text-sm text-ink-secondary mt-1.5 mb-6">Join the municipal waste dispatch network</p>
+
+      <div
+        v-if="success"
+        class="mb-5 p-3 rounded-lg bg-sage-muted border border-sage/30 text-sage text-sm flex items-center gap-2">
+        <CheckCircle2 :size="16" :stroke-width="1.5" class="shrink-0" />
+        <span>{{ success }}</span>
       </div>
 
-      <!-- Error message -->
-      <div v-if="error" class="mb-5 p-3 rounded-lg bg-red-900/30 border border-red-700 text-red-400 text-sm">
-        ⚠️ {{ error }}
+      <div
+        v-if="error"
+        class="mb-5 p-3 rounded-lg bg-danger-muted border border-danger/30 text-danger text-sm flex items-center gap-2">
+        <AlertCircle :size="16" :stroke-width="1.5" class="shrink-0" />
+        <span>{{ error }}</span>
       </div>
 
-      <!-- Form -->
-      <div class="space-y-4">
-        <input
-          v-model="username"
-          type="text"
-          placeholder="Username"
-          class="w-full bg-[#0a192f] border border-[#1d3461] text-[#ccd6f6] rounded-xl px-4 py-3 focus:outline-none focus:border-[#2196f3] placeholder-[#8892b0]"
-        />
-        <input
-          v-model="password"
-          type="password"
-          placeholder="Password"
-          class="w-full bg-[#0a192f] border border-[#1d3461] text-[#ccd6f6] rounded-xl px-4 py-3 focus:outline-none focus:border-[#2196f3] placeholder-[#8892b0]"
-        />
-
-        <!-- Role Selector -->
+      <form @submit.prevent="register" class="space-y-4">
         <div>
-          <p class="text-[#8892b0] text-sm mb-2">Select your role:</p>
+          <label for="reg-username" class="text-xs text-ink-secondary mb-1.5 block">Username</label>
+          <input
+            id="reg-username"
+            v-model="username"
+            type="text"
+            placeholder="Choose a username"
+            class="w-full h-11 bg-surface-deep border border-hairline text-ink text-sm rounded-lg px-3.5 focus:outline-none focus:border-sage placeholder-ink-muted transition-colors duration-150" />
+        </div>
+
+        <div>
+          <label for="reg-password" class="text-xs text-ink-secondary mb-1.5 block">Password</label>
+          <input
+            id="reg-password"
+            v-model="password"
+            type="password"
+            placeholder="Create a password"
+            class="w-full h-11 bg-surface-deep border border-hairline text-ink text-sm rounded-lg px-3.5 focus:outline-none focus:border-sage placeholder-ink-muted transition-colors duration-150" />
+        </div>
+
+        <div>
+          <span class="text-xs text-ink-secondary mb-1.5 block">Role</span>
           <div class="grid grid-cols-3 gap-2">
-            <button v-for="r in ['USER', 'WORKER', 'ADMIN']" :key="r"
-              @click="role = r"
-              :class="role === r
-                ? 'bg-[#2196f3] text-white border-[#2196f3]'
-                : 'bg-[#0a192f] text-[#8892b0] border-[#1d3461] hover:border-[#64b5f6]'"
-              class="py-2 rounded-xl border text-sm font-medium transition-colors">
-              {{ r === 'USER' ? '🧑 Citizen' : r === 'WORKER' ? '👷 Worker' : '🛡️ Admin' }}
+            <button
+              v-for="r in roleOptions"
+              :key="r.value"
+              type="button"
+              @click="role = r.value"
+              :class="role === r.value
+                ? 'bg-surface-raised text-ink border-sage/60'
+                : 'bg-surface-deep text-ink-muted border-hairline hover:border-hairline-strong hover:text-ink-secondary'"
+              class="h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border text-xs font-medium transition-colors duration-150">
+              <component :is="r.icon" :size="14" :stroke-width="1.5" />
+              <span>{{ r.label }}</span>
             </button>
           </div>
         </div>
 
         <button
-          @click="register"
+          type="submit"
           :disabled="loading"
-          class="w-full bg-[#2196f3] hover:bg-[#1976d2] disabled:opacity-50 text-white font-semibold rounded-xl py-3 transition-colors">
-          {{ loading ? 'Creating account...' : 'Register' }}
+          class="w-full h-11 mt-2 bg-ink hover:bg-white disabled:opacity-50 text-canvas text-sm font-medium rounded-lg transition-colors duration-150 active:scale-[0.99]">
+          {{ loading ? 'Creating account...' : 'Create account' }}
         </button>
-      </div>
+      </form>
 
-      <p class="text-center text-[#8892b0] text-sm mt-6">
-        Already have an account?
-        <RouterLink to="/login" class="text-[#64b5f6] hover:underline">Login</RouterLink>
+      <p class="text-sm text-ink-muted mt-6">
+        Already registered?
+        <RouterLink to="/login" class="text-ink hover:text-sage underline underline-offset-4 transition-colors duration-150 ml-1">
+          Sign in
+        </RouterLink>
       </p>
     </div>
   </div>

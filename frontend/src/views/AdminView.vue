@@ -1,16 +1,17 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { MapPin, RefreshCw } from 'lucide-vue-next'
 import NavBar from '../components/NavBar.vue'
 import { API_BASE } from '../config.js'
 
 const router     = useRouter()
-const complaints = ref([])   // All complaints list
-const workers    = ref([])   // All workers list
+const complaints = ref([])
+const workers    = ref([])
 const loading    = ref(true)
+const filter     = ref('ALL')
 
-// Load all complaints and workers when page opens
-onMounted(async () => {
+async function loadData() {
   const [cRes, wRes] = await Promise.all([
     fetch(API_BASE + '/api/admin/complaints', { credentials: 'include' }),
     fetch(API_BASE + '/api/admin/workers',    { credentials: 'include' }),
@@ -18,9 +19,10 @@ onMounted(async () => {
   if (cRes.ok) complaints.value = await cRes.json()
   if (wRes.ok) workers.value    = await wRes.json()
   loading.value = false
-})
+}
 
-// Assign a worker to a complaint
+onMounted(loadData)
+
 async function assign(complaintId, workerName) {
   if (!workerName) return
   await fetch(API_BASE + '/api/admin/assign', {
@@ -29,101 +31,183 @@ async function assign(complaintId, workerName) {
     body: JSON.stringify({ complaintId, workerName }),
     credentials: 'include',
   })
-  // Refresh complaints list
   const res = await fetch(API_BASE + '/api/admin/complaints', { credentials: 'include' })
   if (res.ok) complaints.value = await res.json()
 }
 
-// Status badge color
-function statusColor(status) {
-  if (status === 'CLEANED')  return 'bg-green-900/40 text-green-400 border-green-700'
-  if (status === 'ASSIGNED') return 'bg-blue-900/40 text-blue-400 border-blue-700'
-  return 'bg-yellow-900/40 text-yellow-400 border-yellow-700'
+const totalCount    = computed(() => complaints.value.length)
+const newCount      = computed(() => complaints.value.filter(c => c.status === 'NEW').length)
+const assignedCount = computed(() => complaints.value.filter(c => c.status === 'ASSIGNED').length)
+const cleanedCount  = computed(() => complaints.value.filter(c => c.status === 'CLEANED').length)
+
+const filteredComplaints = computed(() => {
+  if (filter.value === 'ALL') return complaints.value
+  return complaints.value.filter(c => c.status === filter.value)
+})
+
+function statusLabel(status) {
+  if (status === 'CLEANED') return 'Cleaned'
+  if (status === 'ASSIGNED') return 'Assigned'
+  return 'New'
+}
+
+function statusDotClass(status) {
+  if (status === 'CLEANED') return 'bg-sage'
+  if (status === 'ASSIGNED') return 'bg-slate-blue'
+  return 'bg-amber'
+}
+
+function statusTextClass(status) {
+  if (status === 'CLEANED') return 'text-sage'
+  if (status === 'ASSIGNED') return 'text-slate-blue'
+  return 'text-amber'
 }
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#0a192f]">
+  <div class="min-h-screen bg-canvas">
     <NavBar />
 
-    <div class="max-w-6xl mx-auto p-6">
-      <!-- Header with stats -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+    <main class="max-w-7xl mx-auto px-6 py-8">
+      <!-- Page header -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 animate-enter">
         <div>
-          <h1 class="text-2xl font-bold text-[#ccd6f6]">Admin Dashboard</h1>
-          <p class="text-[#8892b0] text-sm">Manage all complaints and worker assignments</p>
+          <h1 class="text-2xl sm:text-3xl font-medium tracking-tight text-ink">Dispatch operations</h1>
+          <p class="text-sm text-ink-secondary mt-1">
+            Monitor citizen reports, assign field crews, and inspect live GPS routes
+          </p>
         </div>
-        <!-- Quick stats -->
-        <div class="flex gap-3">
-          <div class="bg-[#112240] rounded-xl p-3 border border-[#1d3461] text-center min-w-[70px]">
-            <div class="text-xl font-bold text-[#64b5f6]">{{ complaints.length }}</div>
-            <div class="text-xs text-[#8892b0]">Total</div>
+
+        <button
+          @click="loadData"
+          class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-sm text-ink-secondary hover:text-ink hover:border-hairline-strong transition-colors duration-150 self-start sm:self-auto active:scale-[0.99]">
+          <RefreshCw :size="15" :stroke-width="1.5" />
+          <span>Refresh</span>
+        </button>
+      </div>
+
+      <!-- Summary metrics -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 animate-enter-delay-1">
+        <div class="bg-surface border border-hairline rounded-xl p-5">
+          <div class="text-xs text-ink-muted">Total reports</div>
+          <div class="text-3xl font-medium text-ink font-mono-tabular mt-2">{{ totalCount }}</div>
+        </div>
+        <div class="bg-surface border border-hairline rounded-xl p-5">
+          <div class="flex items-center gap-2 text-xs text-ink-muted">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber"></span>
+            <span>Awaiting dispatch</span>
           </div>
-          <div class="bg-[#112240] rounded-xl p-3 border border-[#1d3461] text-center min-w-[70px]">
-            <div class="text-xl font-bold text-yellow-400">{{ complaints.filter(c => c.status === 'NEW').length }}</div>
-            <div class="text-xs text-[#8892b0]">Pending</div>
+          <div class="text-3xl font-medium text-ink font-mono-tabular mt-2">{{ newCount }}</div>
+        </div>
+        <div class="bg-surface border border-hairline rounded-xl p-5">
+          <div class="flex items-center gap-2 text-xs text-ink-muted">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-blue"></span>
+            <span>Crew assigned</span>
           </div>
-          <div class="bg-[#112240] rounded-xl p-3 border border-[#1d3461] text-center min-w-[70px]">
-            <div class="text-xl font-bold text-green-400">{{ complaints.filter(c => c.status === 'CLEANED').length }}</div>
-            <div class="text-xs text-[#8892b0]">Cleaned</div>
+          <div class="text-3xl font-medium text-ink font-mono-tabular mt-2">{{ assignedCount }}</div>
+        </div>
+        <div class="bg-surface border border-hairline rounded-xl p-5">
+          <div class="flex items-center gap-2 text-xs text-ink-muted">
+            <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+            <span>Resolved</span>
           </div>
+          <div class="text-3xl font-medium text-sage font-mono-tabular mt-2">{{ cleanedCount }}</div>
         </div>
       </div>
 
+      <!-- Filter bar -->
+      <div class="flex items-center justify-between gap-4 mb-4 animate-enter-delay-2">
+        <div class="inline-flex items-center p-1 rounded-lg bg-surface border border-hairline gap-1">
+          <button
+            v-for="tab in [
+              { id: 'ALL', label: 'All' },
+              { id: 'NEW', label: 'New' },
+              { id: 'ASSIGNED', label: 'Assigned' },
+              { id: 'CLEANED', label: 'Cleaned' }
+            ]"
+            :key="tab.id"
+            @click="filter = tab.id"
+            :class="filter === tab.id
+              ? 'bg-surface-raised text-ink border-hairline-strong'
+              : 'text-ink-muted border-transparent hover:text-ink-secondary'"
+            class="h-7 px-3 rounded-md border text-xs font-medium transition-colors duration-150">
+            {{ tab.label }}
+          </button>
+        </div>
+        <span class="text-xs text-ink-muted font-mono-tabular">
+          Showing {{ filteredComplaints.length }} of {{ totalCount }}
+        </span>
+      </div>
+
       <!-- Loading state -->
-      <div v-if="loading" class="text-center text-[#8892b0] py-20">Loading complaints...</div>
+      <div v-if="loading" class="bg-surface border border-hairline rounded-xl py-20 text-center text-sm text-ink-muted">
+        Loading dispatch queue...
+      </div>
 
       <!-- Complaints table -->
-      <div v-else class="bg-[#112240] rounded-2xl border border-[#1d3461] overflow-hidden">
+      <div v-else class="bg-surface border border-hairline rounded-xl overflow-hidden animate-enter-delay-2">
         <div class="overflow-x-auto">
-          <table class="w-full">
+          <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="border-b border-[#1d3461] text-xs uppercase text-[#8892b0]">
-                <th class="px-4 py-3 text-left">Citizen</th>
-                <th class="px-4 py-3 text-left">Issue</th>
-                <th class="px-4 py-3 text-left">Location</th>
-                <th class="px-4 py-3 text-left">Status</th>
-                <th class="px-4 py-3 text-left">Assign Worker</th>
-                <th class="px-4 py-3 text-left">Track</th>
+              <tr class="border-b border-hairline text-xs text-ink-muted bg-surface-deep/40">
+                <th class="px-5 py-3.5 font-medium">Citizen</th>
+                <th class="px-5 py-3.5 font-medium">Reported issue</th>
+                <th class="px-5 py-3.5 font-medium">Location</th>
+                <th class="px-5 py-3.5 font-medium">Status</th>
+                <th class="px-5 py-3.5 font-medium">Assigned crew</th>
+                <th class="px-5 py-3.5 font-medium text-right">Route</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="c in complaints" :key="c.id"
-                class="border-b border-[#1d3461]/50 hover:bg-[#1d3461]/30 transition-colors">
-                <td class="px-4 py-3 text-[#ccd6f6] text-sm">{{ c.userName }}</td>
-                <td class="px-4 py-3 text-[#ccd6f6] text-sm max-w-[150px] truncate">{{ c.issue }}</td>
-                <td class="px-4 py-3 text-[#8892b0] text-xs max-w-[150px] truncate">{{ c.location }}</td>
-                <td class="px-4 py-3">
-                  <span :class="statusColor(c.status)"
-                    class="text-xs px-2 py-1 rounded-full border font-medium">
-                    {{ c.status }}
+              <tr
+                v-for="c in filteredComplaints"
+                :key="c.id"
+                class="border-b border-hairline last:border-b-0 hover:bg-surface-raised/50 transition-colors duration-150">
+                <td class="px-5 py-4 text-sm text-ink font-medium whitespace-nowrap">{{ c.userName }}</td>
+                <td class="px-5 py-4 text-sm text-ink-secondary max-w-xs truncate" :title="c.issue">{{ c.issue }}</td>
+                <td class="px-5 py-4 text-xs text-ink-muted font-mono-tabular max-w-[220px] truncate" :title="c.location">
+                  {{ c.location }}
+                </td>
+                <td class="px-5 py-4 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-2 text-xs font-medium" :class="statusTextClass(c.status)">
+                    <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(c.status)"></span>
+                    <span>{{ statusLabel(c.status) }}</span>
                   </span>
                 </td>
-                <td class="px-4 py-3">
-                  <select @change="assign(c.id, $event.target.value)"
-                    class="bg-[#0a192f] border border-[#1d3461] text-[#ccd6f6] rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-[#2196f3]">
-                    <option value="">-- Assign --</option>
-                    <option v-for="w in workers" :key="w.id" :value="w.username"
+                <td class="px-5 py-4 whitespace-nowrap">
+                  <select
+                    @change="assign(c.id, $event.target.value)"
+                    class="h-8 bg-surface-deep border border-hairline text-ink rounded-lg px-2.5 text-xs focus:outline-none focus:border-sage transition-colors duration-150">
+                    <option value="">Unassigned</option>
+                    <option
+                      v-for="w in workers"
+                      :key="w.id"
+                      :value="w.username"
                       :selected="w.username === c.assignedWorker">
                       {{ w.username }}
                     </option>
                   </select>
                 </td>
-                <td class="px-4 py-3">
-                  <button v-if="c.assignedWorker"
+                <td class="px-5 py-4 text-right whitespace-nowrap">
+                  <button
+                    v-if="c.assignedWorker"
                     @click="router.push(`/admin/worker/${c.assignedWorker}`)"
-                    class="text-xs text-[#64b5f6] hover:underline">
-                    📍 Map
+                    class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-hairline bg-surface-raised/50 text-xs text-ink-secondary hover:text-sage hover:border-sage/40 transition-colors duration-150">
+                    <MapPin :size="14" :stroke-width="1.5" />
+                    <span>Track route</span>
                   </button>
+                  <span v-else class="text-xs text-ink-muted">—</span>
                 </td>
               </tr>
-              <tr v-if="complaints.length === 0">
-                <td colspan="6" class="px-4 py-12 text-center text-[#8892b0]">No complaints yet</td>
+              <tr v-if="filteredComplaints.length === 0">
+                <td colspan="6" class="px-5 py-14 text-center text-sm text-ink-muted">
+                  No complaints match this filter
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
-    </div>
+    </main>
   </div>
 </template>

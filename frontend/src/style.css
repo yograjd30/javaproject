@@ -1,25 +1,99 @@
-/* Tailwind CSS v4 — just one import, that's all you need! */
 @import "tailwindcss";
 
-/* Custom dark-blue theme tokens used across all components */
+/* EcoGrid Civic Graphite-Slate Design System */
 @theme {
-  --color-navy:        #0a192f;   /* main dark background */
-  --color-navy-card:   #112240;   /* card / panel background */
-  --color-navy-border: #1d3461;   /* borders */
-  --color-blue-accent: #2196f3;   /* primary button blue */
-  --color-blue-light:  #64b5f6;   /* links, highlights */
-  --color-text:        #ccd6f6;   /* main text */
-  --color-muted:       #8892b0;   /* secondary / placeholder text */
+  --color-canvas:        #111413;
+  --color-surface:       #171b19;
+  --color-surface-raised:#1f2522;
+  --color-surface-deep:  #0c0f0e;
+  --color-hairline:      rgba(236, 240, 238, 0.08);
+  --color-hairline-strong: rgba(236, 240, 238, 0.14);
+  --color-ink:           #edf1ee;
+  --color-ink-secondary: #a2aba6;
+  --color-ink-muted:     #737d78;
+  --color-sage:          #34d399;
+  --color-sage-muted:    rgba(52, 211, 153, 0.12);
+  --color-amber:         #e5a93c;
+  --color-amber-muted:   rgba(229, 169, 60, 0.12);
+  --color-slate-blue:    #60a5fa;
+  --color-slate-blue-muted: rgba(96, 165, 250, 0.12);
+  --color-danger:        #e5484d;
+  --color-danger-muted:  rgba(229, 72, 77, 0.12);
 }
 
-/* Base styles applied globally */
-body {
-  background-color: var(--color-navy);
-  color: var(--color-text);
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+@layer base {
+  html {
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    margin: 0;
+  }
 }
 
-/* Smooth page transitions */
-* {
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+.font-display {
+  font-family: 'Newsreader', Georgia, serif;
+}
+
+.font-mono-tabular {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Purposeful, restrained motion — one ease-out curve */
+@keyframes fadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-enter {
+  animation: fadeRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-enter-delay-1 {
+  animation: fadeRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.animate-enter-delay-2 {
+  animation: fadeRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+/* Vue list transitions */
+.list-enter-active,
+.list-leave-active {
+  transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.list-enter-from,
+.list-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* Leaflet dark-mode integration */
+.leaflet-container {
+  background-color: #0c0f0e;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background-color: #171b19;
+  color: #edf1ee;
+  border: 1px solid rgba(236, 240, 238, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }

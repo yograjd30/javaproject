@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import { Check, CheckCircle2, MapPin, Navigation, Square } from 'lucide-vue-next'
 import { user } from '../composables/useUser.js'
 import NavBar from '../components/NavBar.vue'
 import { API_BASE } from '../config.js'
@@ -7,33 +8,29 @@ import { API_BASE } from '../config.js'
 const complaints = ref([])
 const loading    = ref(true)
 const gpsActive  = ref(false)
-const gpsStatus  = ref('GPS tracking inactive')
+const gpsStatus  = ref('Telemetry inactive')
 let gpsInterval  = null
 
-// Load complaints assigned to this worker
 onMounted(async () => {
   const res = await fetch(API_BASE + '/api/worker/complaints', { credentials: 'include' })
   if (res.ok) complaints.value = await res.json()
   loading.value = false
 })
 
-// Start sending GPS location to Spring Boot every 30 seconds
 function startGPS() {
   if (!navigator.geolocation) {
-    gpsStatus.value = '❌ GPS not supported by your browser'
+    gpsStatus.value = 'GPS unsupported in this browser'
     return
   }
   gpsActive.value = true
-  gpsStatus.value = '🟢 GPS tracking active — sending location every 30s'
-
-  // Send location immediately once, then every 30s
+  gpsStatus.value = 'Broadcasting position every 30s'
   sendLocation()
   gpsInterval = setInterval(sendLocation, 30000)
 }
 
 function stopGPS() {
   gpsActive.value = false
-  gpsStatus.value = '⛔ GPS tracking stopped'
+  gpsStatus.value = 'Telemetry paused'
   clearInterval(gpsInterval)
 }
 
@@ -48,7 +45,6 @@ function sendLocation() {
   })
 }
 
-// Mark a complaint as cleaned
 async function markCleaned(id) {
   await fetch(API_BASE + '/api/worker/clean', {
     method: 'POST',
@@ -56,82 +52,120 @@ async function markCleaned(id) {
     body: JSON.stringify({ complaintId: id }),
     credentials: 'include',
   })
-  // Refresh list
   const res = await fetch(API_BASE + '/api/worker/complaints', { credentials: 'include' })
   if (res.ok) complaints.value = await res.json()
 }
 
-// Status badge color
-function statusColor(status) {
-  if (status === 'CLEANED')  return 'bg-green-900/40 text-green-400 border-green-700'
-  if (status === 'ASSIGNED') return 'bg-blue-900/40 text-blue-400 border-blue-700'
-  return 'bg-yellow-900/40 text-yellow-400 border-yellow-700'
+function statusLabel(status) {
+  if (status === 'CLEANED') return 'Cleaned'
+  if (status === 'ASSIGNED') return 'Assigned'
+  return 'New'
 }
 
-// Clean up GPS interval when leaving the page
+function statusDotClass(status) {
+  if (status === 'CLEANED') return 'bg-sage'
+  if (status === 'ASSIGNED') return 'bg-slate-blue'
+  return 'bg-amber'
+}
+
+function statusTextClass(status) {
+  if (status === 'CLEANED') return 'text-sage'
+  if (status === 'ASSIGNED') return 'text-slate-blue'
+  return 'text-amber'
+}
+
 onUnmounted(() => clearInterval(gpsInterval))
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#0a192f]">
+  <div class="min-h-screen bg-canvas">
     <NavBar />
 
-    <div class="max-w-4xl mx-auto p-6">
+    <main class="max-w-5xl mx-auto px-6 py-8">
       <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8 animate-enter">
         <div>
-          <h1 class="text-2xl font-bold text-[#ccd6f6]">Worker Dashboard</h1>
-          <p class="text-[#8892b0] text-sm">Welcome, {{ user.email }}</p>
+          <h1 class="text-2xl sm:text-3xl font-medium tracking-tight text-ink">Assigned tasks</h1>
+          <p class="text-sm text-ink-secondary mt-1 font-mono-tabular">{{ user.email }}</p>
         </div>
 
-        <!-- GPS tracking controls -->
-        <div class="bg-[#112240] rounded-xl p-4 border border-[#1d3461]">
-          <p class="text-xs text-[#8892b0] mb-2">{{ gpsStatus }}</p>
-          <button v-if="!gpsActive" @click="startGPS"
-            class="w-full bg-[#2196f3] hover:bg-[#1976d2] text-white text-sm font-semibold rounded-lg px-4 py-2 transition-colors">
-            📍 Start GPS Tracking
+        <!-- GPS telemetry panel -->
+        <div class="bg-surface border border-hairline rounded-xl p-4 flex items-center gap-5">
+          <div>
+            <div class="flex items-center gap-2 text-xs text-ink-secondary">
+              <span
+                class="w-1.5 h-1.5 rounded-full"
+                :class="gpsActive ? 'bg-sage' : 'bg-ink-muted'"></span>
+              <span>{{ gpsStatus }}</span>
+            </div>
+          </div>
+
+          <button
+            v-if="!gpsActive"
+            @click="startGPS"
+            class="h-9 px-3.5 inline-flex items-center gap-2 bg-ink hover:bg-white text-canvas text-xs font-medium rounded-lg transition-colors duration-150 active:scale-[0.98] whitespace-nowrap">
+            <Navigation :size="14" :stroke-width="1.5" />
+            <span>Start GPS</span>
           </button>
-          <button v-else @click="stopGPS"
-            class="w-full bg-red-800 hover:bg-red-700 text-white text-sm font-semibold rounded-lg px-4 py-2 transition-colors">
-            ⛔ Stop GPS Tracking
+          <button
+            v-else
+            @click="stopGPS"
+            class="h-9 px-3.5 inline-flex items-center gap-2 bg-danger-muted border border-danger/30 hover:border-danger/60 text-danger text-xs font-medium rounded-lg transition-colors duration-150 active:scale-[0.98] whitespace-nowrap">
+            <Square :size="12" :stroke-width="1.5" />
+            <span>Stop GPS</span>
           </button>
         </div>
       </div>
 
-      <!-- Complaints -->
-      <div v-if="loading" class="text-center text-[#8892b0] py-20">Loading your tasks...</div>
-
-      <div v-else-if="complaints.length === 0"
-        class="text-center text-[#8892b0] py-20 bg-[#112240] rounded-2xl border border-[#1d3461]">
-        🎉 No tasks assigned to you yet!
+      <div v-if="loading" class="bg-surface border border-hairline rounded-xl py-20 text-center text-sm text-ink-muted">
+        Loading assigned tasks...
       </div>
 
-      <div v-else class="space-y-4">
-        <div v-for="c in complaints" :key="c.id"
-          class="bg-[#112240] rounded-2xl border border-[#1d3461] p-5">
-          <div class="flex items-start justify-between gap-4">
-            <div class="flex-1">
-              <div class="flex items-center gap-2 mb-2">
-                <span :class="statusColor(c.status)"
-                  class="text-xs px-2 py-1 rounded-full border font-medium">
-                  {{ c.status }}
+      <div
+        v-else-if="complaints.length === 0"
+        class="bg-surface border border-hairline rounded-xl py-20 text-center text-sm text-ink-muted">
+        No tasks currently assigned to you
+      </div>
+
+      <div v-else class="space-y-3 animate-enter-delay-1">
+        <article
+          v-for="c in complaints"
+          :key="c.id"
+          class="bg-surface border border-hairline hover:border-hairline-strong rounded-xl p-5 transition-colors duration-150">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-3 mb-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium" :class="statusTextClass(c.status)">
+                  <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(c.status)"></span>
+                  <span>{{ statusLabel(c.status) }}</span>
                 </span>
+                <span class="text-xs text-ink-muted">Reported by {{ c.userName }}</span>
               </div>
-              <p class="text-[#ccd6f6] font-medium">{{ c.issue }}</p>
-              <p class="text-[#8892b0] text-sm mt-1">📍 {{ c.location }}</p>
-              <p class="text-[#8892b0] text-xs mt-1">Reported by: {{ c.userName }}</p>
+              <p class="text-sm text-ink font-medium">{{ c.issue }}</p>
+              <div class="flex items-center gap-1.5 text-xs text-ink-muted font-mono-tabular mt-2">
+                <MapPin :size="13" :stroke-width="1.5" class="shrink-0" />
+                <span class="truncate">{{ c.location }}</span>
+              </div>
             </div>
 
-            <!-- Mark as cleaned button -->
-            <button v-if="c.status !== 'CLEANED'"
-              @click="markCleaned(c.id)"
-              class="bg-green-800 hover:bg-green-700 text-green-200 text-sm font-semibold rounded-xl px-4 py-2 transition-colors whitespace-nowrap">
-              ✅ Mark Cleaned
-            </button>
-            <span v-else class="text-green-400 text-sm font-semibold">✅ Done</span>
+            <div class="shrink-0">
+              <button
+                v-if="c.status !== 'CLEANED'"
+                @click="markCleaned(c.id)"
+                class="h-9 px-3.5 inline-flex items-center gap-1.5 bg-sage-muted border border-sage/30 hover:border-sage/60 text-sage text-xs font-medium rounded-lg transition-colors duration-150 active:scale-[0.98] whitespace-nowrap">
+                <Check :size="14" :stroke-width="1.5" />
+                <span>Mark cleaned</span>
+              </button>
+              <span
+                v-else
+                class="inline-flex items-center gap-1.5 text-xs text-sage font-medium">
+                <CheckCircle2 :size="15" :stroke-width="1.5" />
+                <span>Completed</span>
+              </span>
+            </div>
           </div>
-        </div>
+        </article>
       </div>
-    </div>
+    </main>
   </div>
 </template>

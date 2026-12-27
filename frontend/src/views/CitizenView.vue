@@ -1,10 +1,10 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { Crosshair, Send, CheckCircle2, AlertCircle, MapPin } from 'lucide-vue-next'
 import { user } from '../composables/useUser.js'
 import NavBar from '../components/NavBar.vue'
 import { API_BASE } from '../config.js'
 
-// Form data
 const name     = ref(user.email || '')
 const location = ref('')
 const issue    = ref('')
@@ -14,7 +14,6 @@ const success  = ref(false)
 const error    = ref('')
 const loading  = ref(false)
 
-// Submit the complaint
 async function submit() {
   if (!name.value || !location.value || !issue.value) {
     error.value = 'Please fill in all fields'
@@ -47,7 +46,6 @@ async function submit() {
   }
 }
 
-// Get user's current GPS location from the browser
 function getLocation() {
   if (!navigator.geolocation) {
     error.value = 'Your browser does not support GPS location.'
@@ -63,14 +61,11 @@ function getLocation() {
   )
 }
 
-// Initialize Leaflet map
 let map = null
 onMounted(async () => {
-  // Dynamically import leaflet (only runs in browser)
   const L = (await import('leaflet')).default
   await import('leaflet/dist/leaflet.css')
 
-  // Fix default marker icons (common Leaflet + bundler issue)
   delete L.Icon.Default.prototype._getIconUrl
   L.Icon.Default.mergeOptions({
     iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
@@ -78,16 +73,14 @@ onMounted(async () => {
     shadowUrl:     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
   })
 
-  map = L.map('map').setView([20.5937, 78.9629], 5) // Default center: India
+  map = L.map('map').setView([12.9716, 77.5946], 12)
 
-  // Add OpenStreetMap tiles (free, no API key!)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap'
   }).addTo(map)
 
   let marker = null
 
-  // When user clicks the map, set the location
   map.on('click', (e) => {
     lat.value = e.latlng.lat.toFixed(6)
     lng.value = e.latlng.lng.toFixed(6)
@@ -100,70 +93,100 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#0a192f]">
+  <div class="min-h-screen bg-canvas">
     <NavBar />
 
-    <div class="max-w-4xl mx-auto p-6">
-      <h1 class="text-2xl font-bold text-[#ccd6f6] mb-1">Report a Waste Issue</h1>
-      <p class="text-[#8892b0] text-sm mb-6">Help keep your city clean by reporting issues in your area</p>
-
-      <!-- Success banner -->
-      <div v-if="success" class="mb-6 p-4 rounded-xl bg-green-900/30 border border-green-700 text-green-400">
-        ✅ Complaint submitted successfully! Our team will address it soon.
-        <button @click="success = false" class="ml-3 underline text-sm">Submit another</button>
+    <main class="max-w-6xl mx-auto px-6 py-8">
+      <div class="mb-8 animate-enter">
+        <h1 class="text-2xl sm:text-3xl font-medium tracking-tight text-ink">Report a waste issue</h1>
+        <p class="text-sm text-ink-secondary mt-1">
+          Pin the location on the map or use GPS coordinates so a field crew can be dispatched
+        </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Success banner -->
+      <div
+        v-if="success"
+        class="mb-6 p-4 rounded-xl bg-sage-muted border border-sage/30 text-sage text-sm flex items-center justify-between gap-4 animate-enter">
+        <div class="flex items-center gap-2.5">
+          <CheckCircle2 :size="18" :stroke-width="1.5" />
+          <span>Report submitted to the dispatch queue</span>
+        </div>
+        <button @click="success = false" class="text-xs text-ink underline underline-offset-4 hover:text-sage">
+          Submit another
+        </button>
+      </div>
 
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-enter-delay-1">
         <!-- Form panel -->
-        <div class="bg-[#112240] rounded-2xl p-6 border border-[#1d3461]">
-          <h2 class="text-[#64b5f6] font-semibold mb-5">Complaint Details</h2>
+        <div class="lg:col-span-5 bg-surface border border-hairline rounded-2xl p-6">
+          <h2 class="text-base font-medium text-ink mb-5">Issue details</h2>
 
-          <div v-if="error" class="mb-4 p-3 rounded-lg bg-red-900/30 border border-red-700 text-red-400 text-sm">
-            ⚠️ {{ error }}
+          <div
+            v-if="error"
+            class="mb-5 p-3 rounded-lg bg-danger-muted border border-danger/30 text-danger text-sm flex items-center gap-2">
+            <AlertCircle :size="16" :stroke-width="1.5" />
+            <span>{{ error }}</span>
           </div>
 
           <div class="space-y-4">
             <div>
-              <label class="text-xs text-[#8892b0] mb-1 block">Your Name</label>
-              <input v-model="name" type="text" placeholder="Full name"
-                class="w-full bg-[#0a192f] border border-[#1d3461] text-[#ccd6f6] rounded-xl px-4 py-3 focus:outline-none focus:border-[#2196f3] placeholder-[#8892b0]" />
+              <label class="text-xs text-ink-secondary mb-1.5 block">Reporter name</label>
+              <input
+                v-model="name"
+                type="text"
+                placeholder="Full name"
+                class="w-full h-10 bg-surface-deep border border-hairline text-ink text-sm rounded-lg px-3.5 focus:outline-none focus:border-sage placeholder-ink-muted transition-colors duration-150" />
             </div>
 
             <div>
-              <label class="text-xs text-[#8892b0] mb-1 block">Location</label>
+              <label class="text-xs text-ink-secondary mb-1.5 block">Location</label>
               <div class="flex gap-2">
-                <input v-model="location" type="text" placeholder="Type address or click the map"
-                  class="flex-1 bg-[#0a192f] border border-[#1d3461] text-[#ccd6f6] rounded-xl px-4 py-3 focus:outline-none focus:border-[#2196f3] placeholder-[#8892b0]" />
-                <button @click="getLocation" title="Use my GPS location"
-                  class="px-3 bg-[#1d3461] hover:bg-[#2196f3] text-[#64b5f6] hover:text-white rounded-xl transition-colors">
-                  📍
+                <input
+                  v-model="location"
+                  type="text"
+                  placeholder="Address or click map"
+                  class="flex-1 h-10 bg-surface-deep border border-hairline text-ink text-sm font-mono-tabular rounded-lg px-3.5 focus:outline-none focus:border-sage placeholder-ink-muted transition-colors duration-150" />
+                <button
+                  @click="getLocation"
+                  title="Use current GPS location"
+                  class="h-10 w-10 inline-flex items-center justify-center bg-surface-raised border border-hairline hover:border-sage/50 text-ink-secondary hover:text-sage rounded-lg transition-colors duration-150 active:scale-[0.98]">
+                  <Crosshair :size="16" :stroke-width="1.5" />
                 </button>
               </div>
             </div>
 
             <div>
-              <label class="text-xs text-[#8892b0] mb-1 block">Describe the Issue</label>
-              <textarea v-model="issue" rows="4" placeholder="e.g. Overflowing bin near the park gate..."
-                class="w-full bg-[#0a192f] border border-[#1d3461] text-[#ccd6f6] rounded-xl px-4 py-3 focus:outline-none focus:border-[#2196f3] placeholder-[#8892b0] resize-none"></textarea>
+              <label class="text-xs text-ink-secondary mb-1.5 block">Description</label>
+              <textarea
+                v-model="issue"
+                rows="4"
+                placeholder="Overflowing bin near the park gate"
+                class="w-full bg-surface-deep border border-hairline text-ink text-sm rounded-lg p-3.5 focus:outline-none focus:border-sage placeholder-ink-muted resize-none transition-colors duration-150"></textarea>
             </div>
 
-            <button @click="submit" :disabled="loading"
-              class="w-full bg-[#2196f3] hover:bg-[#1976d2] disabled:opacity-50 text-white font-semibold rounded-xl py-3 transition-colors">
-              {{ loading ? 'Submitting...' : '🚀 Submit Complaint' }}
+            <button
+              @click="submit"
+              :disabled="loading"
+              class="w-full h-11 inline-flex items-center justify-center gap-2 bg-ink hover:bg-white disabled:opacity-50 text-canvas text-sm font-medium rounded-lg transition-colors duration-150 active:scale-[0.99]">
+              <Send :size="15" :stroke-width="1.5" />
+              <span>{{ loading ? 'Submitting...' : 'Submit report' }}</span>
             </button>
           </div>
         </div>
 
         <!-- Map panel -->
-        <div class="bg-[#112240] rounded-2xl border border-[#1d3461] overflow-hidden">
-          <div class="p-4 border-b border-[#1d3461]">
-            <h2 class="text-[#64b5f6] font-semibold">📍 Pick Location on Map</h2>
-            <p class="text-[#8892b0] text-xs mt-1">Click anywhere on the map to set the location</p>
+        <div class="lg:col-span-7 bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col">
+          <div class="px-5 py-4 border-b border-hairline flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <MapPin :size="16" :stroke-width="1.5" class="text-sage" />
+              <h2 class="text-sm font-medium text-ink">Select location on map</h2>
+            </div>
+            <span class="text-xs text-ink-muted">Click anywhere to drop a pin</span>
           </div>
-          <div id="map" class="h-80 md:h-full md:min-h-[400px]"></div>
+          <div id="map" class="h-80 lg:flex-1 lg:min-h-[420px]"></div>
         </div>
       </div>
-    </div>
+    </main>
   </div>
 </template>
