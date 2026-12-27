@@ -55,7 +55,7 @@ Organized with a **collapsible left sidebar** in operational order:
 - **Canteen Portal (`/canteen`):** Admin-provisioned `CANTEEN` role to verify and redeem customer codes atomically.
 
 ### 4. Liquid-Glass Authentication
-- Full-bleed **Vidhana Soudha, Bengaluru** hero background across both `/login` and `/register` with prominent **EcoGrid** branding and frosted liquid-glass cards.
+- Full-bleed **BBMP Headquarters, Bengaluru** HD hero background across both `/login` and `/register` with prominent **EcoGrid** branding and frosted liquid-glass cards.
 
 ---
 

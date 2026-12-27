@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-vue-next'
 import { fetchUser } from '../composables/useUser.js'
 import { API_BASE } from '../config.js'
-import vidhanaSoudhaImg from '../assets/vidhana-soudha.jpg'
+import bbmpImg from '../assets/bbmp-hd.jpg'
 
 const router       = useRouter()
 const username     = ref('')
@@ -55,11 +55,11 @@ function fillDemo(user, pass) {
 
 <template>
   <div class="min-h-screen relative flex flex-col justify-between bg-[#1B1E1D] overflow-hidden">
-    <!-- Full-bleed Vidhana Soudha background -->
+    <!-- Full-bleed HD BBMP background -->
     <img
-      :src="vidhanaSoudhaImg"
-      alt="Vidhana Soudha, Bengaluru"
-      class="absolute inset-0 w-full h-full object-cover object-[center_42%] pointer-events-none select-none" />
+      :src="bbmpImg"
+      alt="BBMP Headquarters, Bengaluru"
+      class="absolute inset-0 w-full h-full object-cover object-[center_22%] pointer-events-none select-none" />
     <!-- Subtle top-to-bottom scrim keeps the building bright and legible -->
     <div class="absolute inset-0 bg-gradient-to-b from-[#0A1410]/55 via-[#0A1410]/15 to-[#0A1410]/65 pointer-events-none"></div>
 
@@ -197,7 +197,7 @@ function fillDemo(user, pass) {
 
     <!-- Minimal footer -->
     <footer class="relative z-10 px-6 sm:px-10 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-white/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
-      <span>Vidhana Soudha · Bengaluru</span>
+      <span>BBMP · Bengaluru</span>
       <span class="font-mono-tabular">12.9716° N, 77.5946° E</span>
     </footer>
   </div>
