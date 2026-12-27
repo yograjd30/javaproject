@@ -5,7 +5,8 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
 
-// This is an INTERFACE
 public interface ComplaintRepository extends MongoRepository<Complaint, String> {
-    List<Complaint> findByAssignedWorker(String worker); // auto implemented by Spring
+    List<Complaint> findByAssignedWorker(String worker);
+    List<Complaint> findByStatusNotAndWasteType(String status, String wasteType);
+    List<Complaint> findByReportersContainingOrUserName(String reporter, String userName);
 }

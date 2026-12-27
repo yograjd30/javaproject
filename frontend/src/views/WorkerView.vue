@@ -45,11 +45,12 @@ function sendLocation() {
   })
 }
 
+// Mark a complaint as cleaned (photoVerified=true triggers Green Points awards on server)
 async function markCleaned(id) {
   await fetch(API_BASE + '/api/worker/clean', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ complaintId: id }),
+    body: JSON.stringify({ complaintId: id, photoVerified: true }),
     credentials: 'include',
   })
   const res = await fetch(API_BASE + '/api/worker/complaints', { credentials: 'include' })
@@ -134,10 +135,26 @@ onUnmounted(() => clearInterval(gpsInterval))
           class="bg-surface border border-hairline hover:border-hairline-strong rounded-xl p-5 transition-colors duration-150">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-3 mb-2">
+              <div class="flex flex-wrap items-center gap-2.5 mb-2">
                 <span class="inline-flex items-center gap-1.5 text-xs font-medium" :class="statusTextClass(c.status)">
                   <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(c.status)"></span>
                   <span>{{ statusLabel(c.status) }}</span>
+                </span>
+                <span class="text-[11px] px-1.5 py-0.5 rounded border border-hairline bg-surface-deep text-ink-muted">
+                  {{ c.wasteType || 'MIXED' }}
+                </span>
+                <span
+                  v-if="c.priority === 'URGENT'"
+                  class="text-[11px] px-1.5 py-0.5 rounded border border-danger/30 bg-danger-muted text-danger font-medium">
+                  Urgent
+                </span>
+                <span
+                  v-else-if="c.priority === 'HIGH'"
+                  class="text-[11px] px-1.5 py-0.5 rounded border border-amber/30 bg-amber-muted text-amber font-medium">
+                  High
+                </span>
+                <span v-if="c.reportCount > 1" class="text-xs text-ink-secondary font-mono-tabular">
+                  {{ c.reportCount }} people reported this
                 </span>
                 <span class="text-xs text-ink-muted">Reported by {{ c.userName }}</span>
               </div>

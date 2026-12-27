@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoGrid — Smart Waste Management System | Mini Project Report</title>
+  <style>
+    /* Print-ready A4 VTU/RNSIT Academic Report Stylesheet */
+    :root {
+      --vtu-blue: #0d2b8a;
+      --rns-red: #8b0000;
+      --text-dark: #111111;
+      --text-muted: #444444;
+      --table-head: #f2dce0;
+      --border-dark: #1a1a1a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #e5e7eb;
+      font-family: "Times New Roman", Times, Georgia, serif;
+      color: var(--text-dark);
+      line-height: 1.5;
+      font-size: 11.5pt;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #171b19;
+      color: #edf1ee;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 13px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .toolbar button {
+      background: #34d399;
+      color: #0c0f0e;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 18px auto;
+      background: #ffffff;
+      padding: 12mm;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+      position: relative;
+      page-break-after: always;
+    }
+
+    .page-frame {
+      border: 2.5px solid #000;
+      padding: 3px;
+      min-height: 273mm;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-inner {
+      border: 1px solid #000;
+      padding: 14mm 14mm 10mm 14mm;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .running-head {
+      text-align: right;
+      font-size: 10.5pt;
+      border-bottom: 1px solid #000;
+      padding-bottom: 4px;
+      margin-bottom: 18px;
+    }
+
+    .page-footer {
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid #000;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10pt;
+    }
+
+    /* Typography */
+    h1.chapter-title {
+      text-align: center;
+      font-size: 14.5pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin: 6px 0 4px;
+      letter-spacing: 0.4px;
+    }
+
+    h1.chapter-sub {
+      text-align: center;
+      font-size: 14.5pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin: 0 0 18px;
+    }
+
+    h2.sec {
+      font-size: 12pt;
+      font-weight: bold;
+      margin: 16px 0 6px;
+    }
+
+    p {
+      text-align: justify;
+      margin: 6px 0 10px;
+    }
+
+    ul {
+      margin: 6px 0 10px 22px;
+      padding: 0;
+    }
+
+    li {
+      margin-bottom: 6px;
+      text-align: justify;
+    }
+
+    /* Title Page */
+    .center { text-align: center; }
+    .vtu-title { color: var(--vtu-blue); font-size: 16pt; font-weight: bold; margin: 4px 0; }
+    .vtu-sub { color: var(--rns-red); font-size: 12pt; margin: 2px 0 14px; }
+    .report-kind { color: var(--rns-red); font-size: 13pt; font-weight: bold; margin: 14px 0 4px; }
+    .proj-title { color: var(--vtu-blue); font-size: 15.5pt; font-weight: bold; margin: 6px 0 4px; }
+    .proj-subtitle { color: var(--vtu-blue); font-size: 12.5pt; font-weight: bold; margin: 0 0 12px; }
+    .red-heading { color: var(--rns-red); font-size: 12.5pt; font-weight: bold; margin: 14px 0 6px; }
+    .blue-heading { color: var(--vtu-blue); font-size: 12.5pt; font-weight: bold; margin: 12px 0 4px; }
+    .team-list p { text-align: center; margin: 2px 0; font-size: 11.5pt; }
+
+    .crest-placeholder {
+      width: 68px;
+      height: 68px;
+      margin: 10px auto;
+      border-radius: 50%;
+      border: 1.5px solid #888;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5pt;
+      color: #555;
+      text-align: center;
+      padding: 4px;
+    }
+
+    /* Certificate signatures */
+    .sig-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 70px;
+      text-align: center;
+      font-size: 11pt;
+    }
+    .sig-line {
+      border-top: 1px solid #000;
+      padding-top: 6px;
+      font-weight: bold;
+    }
+
+    .decl-sign {
+      margin-top: 40px;
+      text-align: right;
+      font-size: 11.5pt;
+      line-height: 1.75;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 6px;
+      font-size: 10.5pt;
+    }
+    th, td {
+      border: 1px solid #222;
+      padding: 7px 10px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: var(--table-head);
+      font-weight: bold;
+    }
+    .caption {
+      text-align: center;
+      font-weight: bold;
+      font-size: 10.5pt;
+      margin: 6px 0 14px;
+    }
+
+    /* TOC rows */
+    .toc-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 4px 0;
+      font-size: 11pt;
+    }
+    .toc-row.indent { padding-left: 20px; }
+    .toc-row .dots {
+      flex: 1;
+      border-bottom: 1px dotted #555;
+      margin: 0 8px 4px;
+    }
+
+    /* Code blocks */
+    pre {
+      background: #f7f7f7;
+      border: 1px solid #ccc;
+      padding: 8px 10px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 8.6pt;
+      line-height: 1.35;
+      overflow-x: hidden;
+      white-space: pre-wrap;
+      margin: 6px 0 12px;
+    }
+
+    /* Figures */
+    .fig-box {
+      text-align: center;
+      margin: 10px 0 4px;
+    }
+    .fig-box img {
+      max-width: 100%;
+      border: 1px solid #333;
+      border-radius: 2px;
+    }
+    .fig-note {
+      font-size: 9pt;
+      color: #555;
+      font-style: italic;
+      text-align: center;
+      margin: 2px 0 8px;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none; }
+      .page {
+        margin: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        padding: 10mm;
+      }
+      @page {
+        size: A4;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <div><strong>EcoGrid — Smart Waste Management System</strong> · Mini Project Report (VTU / RNSIT Format)</div>
+    <button onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <!-- PAGE 1: TITLE PAGE -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner center" style="justify-content: space-between;">
+        <div>
+          <div class="vtu-title">VISVESVARAYA TECHNOLOGICAL UNIVERSITY</div>
+          <div class="vtu-sub">JNANA SANGAMA, BELAGAVI – 590018</div>
+          <img src="assets/vtu-logo.png" alt="VTU Logo" style="height: 82px; width: auto; margin: 8px auto; display: block; object-fit: contain;" />
+
+          <div class="report-kind">A Mini Project Report</div>
+          <div style="font-size: 11pt;">on</div>
+          <div class="proj-title">SMART WASTE MANAGEMENT SYSTEM</div>
+          <div class="proj-subtitle">EcoGrid – Municipal Waste Dispatch &amp; Tracking Platform</div>
+          <div style="font-size: 11.5pt; margin-top: 6px;">Object Oriented Programming using Java</div>
+          <div style="font-size: 11.5pt; margin-bottom: 10px;">Course Code: 25BCSIC302</div>
+
+          <div style="font-style: italic; font-size: 11pt; margin-top: 8px;">
+            Submitted in partial fulfillment of the requirements for the Second year degree in<br>
+            <strong style="font-style: normal;">Bachelor of Engineering in Computer Science and Engineering (Cyber Security)</strong><br>
+            of Visvesvaraya Technological University, Belagavi
+          </div>
+
+          <div class="red-heading">Submitted By</div>
+          <div class="team-list">
+            <p>RANA HARSHIT KUMAR SINGH - 1RN25CY090</p>
+            <p>YOGRAJ D - 1RN25CY122</p>
+            <p>PRINCE PRAJAPAT - 1RN25CY085</p>
+            <p>SAGAR SHREYASH - 1RN25CY097</p>
+            <p>Ojash Aanand - 1RN25CY069</p>
+            <p>Pandurang Joshi - 1RN25CY070</p>
+          </div>
+
+          <div class="red-heading">Under the Guidance of</div>
+          <div style="font-size: 11.5pt;">
+            Mr. Vishesh J, Assistant Professor<br>
+            Department of CSE (Cyber Security)
+          </div>
+        </div>
+
+        <div>
+          <img src="assets/rnsit-logo.png" alt="RNSIT Logo" style="height: 78px; width: auto; margin: 8px auto; display: block; object-fit: contain;" />
+          <div class="blue-heading">Department of Computer Science and Engineering (Cyber Security)</div>
+          <div style="color: var(--rns-red); font-size: 13pt; font-weight: bold;">RNS Institute of Technology</div>
+          <div style="font-size: 11pt; margin-top: 2px;">RR Nagar, Dr. Vishnuvardhan Road, Bengaluru - 560 098</div>
+          <div style="color: var(--rns-red); font-size: 12pt; font-weight: bold; margin-top: 6px;">2026 - 2027</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: CERTIFICATE -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="center">
+          <div style="color: var(--rns-red); font-size: 14pt; font-weight: bold;">RN SHETTY TRUST®</div>
+          <div style="color: var(--rns-red); font-size: 15pt; font-weight: bold; margin-top: 4px;">RNS INSTITUTE OF TECHNOLOGY</div>
+          <div style="color: var(--vtu-blue); font-size: 11pt; margin-top: 2px;">RR Nagar, Dr. Vishnuvardhan Road, Bengaluru - 560 098</div>
+          <div style="color: var(--rns-red); font-size: 12pt; font-weight: bold; margin-top: 6px;">
+            DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING (Cyber Security)
+          </div>
+          <img src="assets/vtu-logo.png" alt="VTU Logo" style="height: 80px; width: auto; margin: 14px auto; display: block; object-fit: contain;" />
+          <div style="color: var(--rns-red); font-size: 14.5pt; font-weight: bold; margin: 12px 0 18px;">CERTIFICATE</div>
+        </div>
+
+        <p style="font-size: 11.5pt; line-height: 1.75;">
+          Certified that the Mini Project work entitled <strong>SMART WASTE MANAGEMENT SYSTEM (EcoGrid)</strong>
+          (25BCSIC302) has been successfully completed by
+          RANA HARSHIT KUMAR SINGH (1RN25CY090), YOGRAJ D (1RN25CY122), PRINCE PRAJAPAT (1RN25CY085),
+          SAGAR SHREYASH (1RN25CY097), Ojash Aanand (1RN25CY069), and Pandurang Joshi (1RN25CY070),
+          bona fide students of RNS Institute of Technology, Bengaluru, in partial fulfillment of the requirements
+          for the award of degree in Bachelor of Engineering in Computer Science and Engineering (Cyber Security)
+          of Visvesvaraya Technological University, Belagavi, during the academic year 2026-2027. The project report
+          has been approved as it satisfies the academic requirements in respect of project work for the said degree.
+        </p>
+
+        <img src="assets/rnsit-logo.png" alt="RNSIT Logo" style="height: 78px; width: auto; margin: 26px auto; display: block; object-fit: contain;" />
+
+        <div class="sig-grid">
+          <div>
+            <div class="sig-line">Project Guide</div>
+            <div>Mr. Vishesh J</div>
+            <div>Assistant Professor</div>
+            <div><strong>RNSIT</strong></div>
+          </div>
+          <div>
+            <div class="sig-line">HOD</div>
+            <div>Dr. Abhijith H V</div>
+            <div>Associate Professor</div>
+            <div><strong>RNSIT</strong></div>
+          </div>
+          <div>
+            <div class="sig-line">Principal</div>
+            <div>Dr. Ramesh Babu H S</div>
+            <div>&nbsp;</div>
+            <div><strong>RNSIT</strong></div>
+          </div>
+        </div>
+
+        <div style="margin-top: 44px; font-size: 11.5pt; line-height: 2;">
+          <div>Examiners:</div>
+          <div>1. ______________________________</div>
+          <div>2. ______________________________</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: DECLARATION -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <h1 class="chapter-sub" style="margin-top: 8px;">DECLARATION</h1>
+
+        <p style="line-height: 1.75;">
+          We, the undersigned students of the Department of Computer Science and Engineering (Cyber Security),
+          RNS Institute of Technology, Bengaluru, declare that the Mini Project titled
+          “Smart Waste Management System (EcoGrid)” has been carried out by us under the guidance of
+          Mr. Vishesh J, Assistant Professor, Department of CSE (Cyber Security). This report has not been
+          submitted, in part or in full, to any other university or institution for the award of any degree or diploma.
+        </p>
+
+        <p style="line-height: 1.75;">
+          It is submitted in fulfillment of the requirements for the III Semester of the Bachelor of Engineering
+          degree in Computer Science and Engineering (Cyber Security) of Visvesvaraya Technological University,
+          Belagavi, during the academic year 2026-2027.
+        </p>
+
+        <div style="margin-top: 32px; line-height: 1.9;">
+          <div>Place: Bengaluru</div>
+          <div>Date:</div>
+        </div>
+
+        <div class="decl-sign">
+          RANA HARSHIT KUMAR SINGH - 1RN25CY090<br>
+          YOGRAJ D - 1RN25CY122<br>
+          PRINCE PRAJAPAT - 1RN25CY085<br>
+          SAGAR SHREYASH - 1RN25CY097<br>
+          Ojash Aanand - 1RN25CY069<br>
+          Pandurang Joshi - 1RN25CY070
+        </div>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>I</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 4: ABSTRACT -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <h1 class="chapter-sub" style="margin-top: 8px;">ABSTRACT</h1>
+
+        <p style="line-height: 1.7;">
+          Rapid urbanization has made municipal waste collection increasingly difficult to monitor using manual
+          registers, phone calls, and uncoordinated messaging groups. Complaints about overflowing bins, illegal
+          dumping, and blocked drains often lack exact location coordinates, visibility into crew assignments, or
+          confirmation that the issue was resolved. This project presents <strong>EcoGrid</strong>, a full-stack
+          Smart Waste Management System built with a Java Spring Boot 3.5 backend, MongoDB persistence, Redis
+          caching and session management, and a Vue 3 + Leaflet.js interactive mapping interface.
+        </p>
+
+        <p style="line-height: 1.7;">
+          The platform enforces Role-Based Access Control (RBAC) across three distinct portals: <strong>Citizens</strong>
+          submit waste complaints by dropping pins on an OpenStreetMap view or capturing browser GPS coordinates;
+          <strong>Operations Administrators</strong> monitor report KPIs, filter complaints by status
+          (<em>New</em>, <em>Assigned</em>, <em>Cleaned</em>), dispatch field crews, and inspect worker route histories
+          rendered as interactive polylines; and <strong>Sanitation Workers</strong> view their assigned tasks,
+          broadcast live GPS telemetry every 30 seconds, and mark complaints as resolved.
+        </p>
+
+        <p style="line-height: 1.7;">
+          By applying object-oriented programming in Java alongside modern distributed web engineering, EcoGrid
+          streamlines urban sanitation operations and supports <strong>Sustainable Development Goal 11</strong>
+          (Sustainable Cities and Communities) and <strong>Goal 12</strong> (Responsible Consumption and Production).
+        </p>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>II</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 5: ACKNOWLEDGMENT -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <h1 class="chapter-sub" style="margin-top: 8px;">ACKNOWLEDGMENT</h1>
+
+        <p style="line-height: 1.75;">
+          We express our sincere gratitude to Dr. R N Shetty, Founder of RNS Institute of Technology, whose vision
+          continues to inspire the institution. We thank our Principal, Dr. Ramesh Babu H S, and the Head of the
+          Department of Computer Science and Engineering (Cyber Security), Dr. Abhijith H V, for providing the
+          facilities and encouragement needed for this project.
+        </p>
+
+        <p style="line-height: 1.75;">
+          We are grateful to our guide, Mr. Vishesh J, Assistant Professor, for his guidance, support and
+          constructive feedback. We also thank the teaching and non-teaching staff of the department, and our
+          friends and families, for their help.
+        </p>
+
+        <div style="margin-top: 32px; line-height: 1.9;">
+          <div>Place: Bengaluru</div>
+          <div>Date:</div>
+        </div>
+
+        <div class="decl-sign">
+          RANA HARSHIT KUMAR SINGH - 1RN25CY090<br>
+          YOGRAJ D - 1RN25CY122<br>
+          PRINCE PRAJAPAT - 1RN25CY085<br>
+          SAGAR SHREYASH - 1RN25CY097<br>
+          Ojash Aanand - 1RN25CY069<br>
+          Pandurang Joshi - 1RN25CY070
+        </div>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>III</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 6: TABLE OF CONTENTS -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <h1 class="chapter-sub" style="margin-top: 4px;">TABLE OF CONTENTS</h1>
+
+        <div class="toc-row"><span>DECLARATION</span><span class="dots"></span><span>I</span></div>
+        <div class="toc-row"><span>ABSTRACT</span><span class="dots"></span><span>II</span></div>
+        <div class="toc-row"><span>ACKNOWLEDGMENT</span><span class="dots"></span><span>III</span></div>
+        <div class="toc-row"><span>1. INTRODUCTION</span><span class="dots"></span><span>1</span></div>
+        <div class="toc-row indent"><span>1.1 Overview</span><span class="dots"></span><span>1</span></div>
+        <div class="toc-row indent"><span>1.2 Background and Motivation</span><span class="dots"></span><span>1</span></div>
+        <div class="toc-row indent"><span>1.3 Scope of the Project</span><span class="dots"></span><span>1</span></div>
+        <div class="toc-row indent"><span>1.4 Sustainable Development Goal Alignment</span><span class="dots"></span><span>1</span></div>
+        <div class="toc-row indent"><span>1.5 Organization of the Report</span><span class="dots"></span><span>1</span></div>
+        <div class="toc-row"><span>2. PROBLEM STATEMENT</span><span class="dots"></span><span>2</span></div>
+        <div class="toc-row indent"><span>2.1 Problem Definition</span><span class="dots"></span><span>2</span></div>
+        <div class="toc-row indent"><span>2.2 Existing Approach and its Limitations</span><span class="dots"></span><span>2</span></div>
+        <div class="toc-row indent"><span>2.3 Proposed System</span><span class="dots"></span><span>2</span></div>
+        <div class="toc-row indent"><span>2.4 Feasibility</span><span class="dots"></span><span>2</span></div>
+        <div class="toc-row"><span>3. OBJECTIVES AND SCOPE</span><span class="dots"></span><span>3</span></div>
+        <div class="toc-row indent"><span>3.1 Objectives</span><span class="dots"></span><span>3</span></div>
+        <div class="toc-row indent"><span>3.2 Learning Outcomes</span><span class="dots"></span><span>3</span></div>
+        <div class="toc-row indent"><span>3.3 Limitations</span><span class="dots"></span><span>3</span></div>
+        <div class="toc-row"><span>4. METHODOLOGY</span><span class="dots"></span><span>4</span></div>
+        <div class="toc-row indent"><span>4.1 Development Approach</span><span class="dots"></span><span>4</span></div>
+        <div class="toc-row indent"><span>4.2 System Architecture</span><span class="dots"></span><span>4</span></div>
+        <div class="toc-row indent"><span>4.3 Overall Project Flow</span><span class="dots"></span><span>4</span></div>
+        <div class="toc-row indent"><span>4.4 Description of Modules</span><span class="dots"></span><span>5</span></div>
+        <div class="toc-row indent"><span>4.5 Data Design</span><span class="dots"></span><span>5</span></div>
+        <div class="toc-row indent"><span>4.6 Role-Based Access Control Matrix</span><span class="dots"></span><span>6</span></div>
+        <div class="toc-row indent"><span>4.7 Object-Oriented Design</span><span class="dots"></span><span>6</span></div>
+        <div class="toc-row indent"><span>4.8 Resources and Requirements</span><span class="dots"></span><span>7</span></div>
+        <div class="toc-row indent"><span>4.9 Test Plan</span><span class="dots"></span><span>8</span></div>
+        <div class="toc-row"><span>5. CODE</span><span class="dots"></span><span>9</span></div>
+        <div class="toc-row indent"><span>5.1 AppUser.java</span><span class="dots"></span><span>9</span></div>
+        <div class="toc-row indent"><span>5.2 Complaint.java</span><span class="dots"></span><span>9</span></div>
+        <div class="toc-row indent"><span>5.3 WorkerLocation.java</span><span class="dots"></span><span>10</span></div>
+        <div class="toc-row indent"><span>5.4 ComplaintService.java</span><span class="dots"></span><span>10</span></div>
+        <div class="toc-row indent"><span>5.5 WorkerLocationService.java</span><span class="dots"></span><span>11</span></div>
+        <div class="toc-row"><span>6. EXPECTED OUTCOME AND OUTPUT</span><span class="dots"></span><span>12</span></div>
+        <div class="toc-row indent"><span>6.1 Deliverables</span><span class="dots"></span><span>12</span></div>
+        <div class="toc-row indent"><span>6.2 Sign In and Account Creation</span><span class="dots"></span><span>12</span></div>
+        <div class="toc-row indent"><span>6.3 Admin Dispatch Dashboard &amp; Route Telemetry</span><span class="dots"></span><span>12</span></div>
+        <div class="toc-row"><span>7. APPLICATIONS</span><span class="dots"></span><span>14</span></div>
+        <div class="toc-row"><span>8. CONCLUSION AND FUTURE SCOPE</span><span class="dots"></span><span>15</span></div>
+        <div class="toc-row indent"><span>8.1 Conclusion</span><span class="dots"></span><span>15</span></div>
+        <div class="toc-row indent"><span>8.2 Future Scope</span><span class="dots"></span><span>15</span></div>
+        <div class="toc-row"><span>REFERENCES</span><span class="dots"></span><span>16</span></div>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>IV</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 7: LIST OF FIGURES & TABLES -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <h1 class="chapter-sub" style="margin-top: 8px;">LIST OF FIGURES</h1>
+        <div class="toc-row"><span>Fig 4.1: Layered system architecture</span><span class="dots"></span><span>4</span></div>
+        <div class="toc-row"><span>Fig 4.2: Overall project flow</span><span class="dots"></span><span>5</span></div>
+        <div class="toc-row"><span>Fig 4.3: Class diagram of the core logic</span><span class="dots"></span><span>7</span></div>
+        <div class="toc-row"><span>Fig 6.1: EcoGrid sign-in page (editorial split screen)</span><span class="dots"></span><span>12</span></div>
+        <div class="toc-row"><span>Fig 6.2: Admin dispatch dashboard overview</span><span class="dots"></span><span>13</span></div>
+        <div class="toc-row"><span>Fig 6.3: Live worker GPS route telemetry map</span><span class="dots"></span><span>13</span></div>
+
+        <h1 class="chapter-sub" style="margin-top: 40px;">LIST OF TABLES</h1>
+        <div class="toc-row"><span>Table 4.1: Main data collections handled</span><span class="dots"></span><span>6</span></div>
+        <div class="toc-row"><span>Table 4.2: Role-Based Access Control (RBAC) matrix</span><span class="dots"></span><span>6</span></div>
+        <div class="toc-row"><span>Table 4.3: Hardware and software requirements</span><span class="dots"></span><span>7</span></div>
+        <div class="toc-row"><span>Table 4.4: Test cases</span><span class="dots"></span><span>8</span></div>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>V</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 1 -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+        <h1 class="chapter-title">CHAPTER 1</h1>
+        <h1 class="chapter-sub">INTRODUCTION</h1>
+
+        <h2 class="sec">1.1 Overview</h2>
+        <p>
+          <strong>EcoGrid</strong> is a web-based Smart Waste Management System that connects citizens,
+          municipal administrators, and sanitation field crews on a single platform. It provides secure
+          authentication (form-based login and Google OAuth2), interactive map-based complaint reporting via
+          Leaflet.js and OpenStreetMap, an operations dashboard for dispatching crews, and real-time GPS route
+          tracking cached with Redis and persisted in MongoDB.
+        </p>
+
+        <h2 class="sec">1.2 Background and Motivation</h2>
+        <p>
+          Growing urban populations generate large volumes of solid, organic, plastic, and electronic waste every
+          day. When municipal sanitation teams rely on paper registers or informal phone calls, overflowing bins
+          and illegal dumping go unnoticed for hours, exact locations are hard to communicate, and citizens receive
+          no confirmation of resolution. A centralized, map-enabled platform reduces response time and improves
+          accountability across every stage of waste collection.
+        </p>
+
+        <h2 class="sec">1.3 Scope of the Project</h2>
+        <ul>
+          <li>Secure registration, login, and Google OAuth2 single sign-on with Role-Based Access Control.</li>
+          <li>Citizen portal for reporting waste issues with exact GPS coordinates or interactive map pins.</li>
+          <li>Admin dispatch dashboard displaying summary KPIs, status filters, and crew assignment controls.</li>
+          <li>Worker portal for receiving assigned tasks, broadcasting GPS coordinates every 30 seconds, and marking issues cleaned.</li>
+          <li>Interactive route telemetry view rendering historical worker GPS trails as polylines on OpenStreetMap.</li>
+        </ul>
+
+        <h2 class="sec">1.4 Sustainable Development Goal Alignment</h2>
+        <p>
+          The project aligns with <strong>Sustainable Development Goal 11</strong> (Sustainable Cities and Communities)
+          by reducing the adverse environmental impact of poorly managed municipal waste, and <strong>SDG 12</strong>
+          (Responsible Consumption and Production) by encouraging timely waste clearance and segregation visibility.
+        </p>
+
+        <h2 class="sec">1.5 Organization of the Report</h2>
+        <p>
+          Chapter 2 states the problem definition, and Chapter 3 outlines the objectives, learning outcomes, and
+          limitations. Chapter 4 details the system architecture, methodology, RBAC matrix, and test plan. Chapter 5
+          presents the core Java classes from the Spring Boot backend. Chapter 6 showcases the delivered screens and
+          outputs. Chapter 7 lists real-world applications, and Chapter 8 concludes the report with future scope.
+        </p>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>1</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 2 -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+        <h1 class="chapter-title">CHAPTER 2</h1>
+        <h1 class="chapter-sub">PROBLEM STATEMENT</h1>
+
+        <h2 class="sec">2.1 Problem Definition</h2>
+        <p>
+          Municipal waste complaints are frequently reported without standardized coordinates, leading to delayed
+          crews and duplicated trips. Administrators lack a unified live view of pending versus resolved issues and
+          cannot easily verify where field crews have traveled. A centralized system is needed to capture accurate
+          issue locations, assign sanitation workers transparently, and track each complaint until it is cleaned.
+        </p>
+
+        <h2 class="sec">2.2 Existing Approach and its Limitations</h2>
+        <ul>
+          <li>Manual complaint logs and phone helplines are slow to process and difficult to search.</li>
+          <li>Verbal descriptions of locations often lead sanitation crews to the wrong street or landmark.</li>
+          <li>There is no shared dashboard showing real-time status (New, Assigned, or Cleaned).</li>
+          <li>Administrators cannot monitor active field crew GPS locations or audit route coverage.</li>
+          <li>Repeated database reads for frequent location updates can degrade performance without caching.</li>
+        </ul>
+
+        <h2 class="sec">2.3 Proposed System</h2>
+        <p>
+          EcoGrid introduces a decoupled full-stack web application backed by Spring Boot 3.5, MongoDB, and Redis.
+          Citizens pin exact issue locations on an OpenStreetMap canvas. Administrators view KPI counters
+          (Total, Awaiting dispatch, Crew assigned, Resolved), filter by status, assign workers, and inspect
+          worker GPS trails rendered via Leaflet polylines. Workers broadcast live GPS coordinates every 30 seconds
+          and mark completed tasks as <code>CLEANED</code>. Redis manages distributed HTTP sessions and caches
+          complaint lists and recent worker locations.
+        </p>
+
+        <h2 class="sec">2.4 Feasibility</h2>
+        <p>
+          The system is <strong>technically feasible</strong> using mature open-source technologies: Java 17,
+          Spring Boot 3.5, Vue 3, Leaflet.js, MongoDB, and Redis. It is <strong>economically feasible</strong>
+          because OpenStreetMap tiles require no commercial API keys and no specialized hardware is needed. It is
+          <strong>operationally feasible</strong> since citizens, workers, and admins interact through any modern
+          web browser or mobile browser.
+        </p>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>2</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 3 -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+        <h1 class="chapter-title">CHAPTER 3</h1>
+        <h1 class="chapter-sub">OBJECTIVES AND SCOPE</h1>
+
+        <h2 class="sec">3.1 Objectives</h2>
+        <ul>
+          <li>To provide a centralized, map-enabled platform for reporting municipal waste issues.</li>
+          <li>To enforce Role-Based Access Control (<code>USER</code>, <code>WORKER</code>, <code>ADMIN</code>) via Spring Security 6.</li>
+          <li>To enable administrators to assign complaints to available field crews and filter by resolution status.</li>
+          <li>To capture and visualize worker GPS location trails every 30 seconds on an interactive map.</li>
+          <li>To improve responsiveness by caching complaint lists and worker telemetry in Redis.</li>
+          <li>To apply clean Object-Oriented Programming principles in Java with a modular MVC/Service architecture.</li>
+        </ul>
+
+        <h2 class="sec">3.2 Learning Outcomes</h2>
+        <p>
+          Developing EcoGrid gave the team hands-on experience designing domain models in Java, securing REST APIs
+          with Spring Security and OAuth2, integrating MongoDB and Redis in Spring Boot, building reactive Vue 3
+          interfaces with Tailwind CSS v4, rendering geospatial data using Leaflet.js, and verifying end-to-end
+          workflows with JUnit 5 and Selenium WebDriver.
+        </p>
+
+        <h2 class="sec">3.3 Limitations</h2>
+        <ul>
+          <li>Live GPS broadcasting depends on browser geolocation permissions and device connectivity.</li>
+          <li>Automated smart-bin IoT hardware sensors are simulated with seeded synthetic data for demonstration.</li>
+          <li>The placeholder Google OAuth2 credentials used in local development must be replaced with registered keys for production SSO.</li>
+          <li>Demo quick-fill buttons on the sign-in screen are intended strictly for evaluation and should be disabled in production deployment.</li>
+        </ul>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>3</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4 (Part 1: 4.1 - 4.3) -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+        <h1 class="chapter-title">CHAPTER 4</h1>
+        <h1 class="chapter-sub">METHODOLOGY</h1>
+
+        <h2 class="sec">4.1 Development Approach</h2>
+        <p>
+          Development progressed iteratively across six stages: requirement analysis, system and data modeling,
+          Spring Boot backend and security implementation, Redis caching and MongoDB integration, Vue 3 + Leaflet
+          frontend crafting (including a dedicated unslop UI design pass), and testing with seeded Bengaluru
+          presentation data.
+        </p>
+
+        <h2 class="sec">4.2 System Architecture</h2>
+        <p>
+          EcoGrid uses a layered, decoupled architecture (Fig 4.1). The Vue 3 browser client communicates via REST
+          with the Spring Boot 3.5 security and application layer, while MongoDB provides persistent document storage
+          and Redis manages distributed HTTP sessions and read caches.
+        </p>
+
+        <div class="fig-box">
+          <svg width="100%" viewBox="0 0 600 260" xmlns="http://www.w3.org/2000/svg" style="max-width: 520px;">
+            <rect x="70" y="10" width="460" height="44" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="300" y="29" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold">Users: Citizen, Field Crew (Worker), Administrator</text>
+            <text x="300" y="45" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5">(Web Browser / Geolocation API)</text>
+
+            <line x1="300" y1="54" x2="300" y2="74" stroke="#111" stroke-width="1.5"/>
+            <polygon points="295,70 305,70 300,76" fill="#111"/>
+
+            <rect x="70" y="76" width="460" height="44" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
+            <text x="300" y="95" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold">Presentation Layer (Vue 3 + Vite + Tailwind CSS v4)</text>
+            <text x="300" y="111" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5">Sign in, Citizen Map, Worker GPS Portal, Admin Dispatch, Route Telemetry</text>
+
+            <line x1="300" y1="120" x2="300" y2="140" stroke="#111" stroke-width="1.5"/>
+            <polygon points="295,136 305,136 300,142" fill="#111"/>
+
+            <rect x="70" y="142" width="460" height="44" rx="8" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="300" y="161" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold">Application &amp; Security Layer (Spring Boot 3.5 / Spring Security 6)</text>
+            <text x="300" y="177" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5">RBAC, OAuth2, AuthController, ComplaintService, WorkerLocationService</text>
+
+            <line x1="210" y1="186" x2="210" y2="206" stroke="#111" stroke-width="1.5"/>
+            <polygon points="205,202 215,202 210,208" fill="#111"/>
+            <line x1="390" y1="186" x2="390" y2="206" stroke="#111" stroke-width="1.5"/>
+            <polygon points="385,202 395,202 390,208" fill="#111"/>
+
+            <rect x="70" y="208" width="220" height="44" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+            <text x="180" y="227" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold">Persistence (MongoDB)</text>
+            <text x="180" y="243" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5">users, complaints, worker_locations</text>
+
+            <rect x="310" y="208" width="220" height="44" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+            <text x="420" y="227" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold">Cache &amp; Sessions (Redis)</text>
+            <text x="420" y="243" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5">SPRING_SESSION, worker:last:*</text>
+          </svg>
+        </div>
+        <div class="caption">Fig 4.1: Layered system architecture</div>
+
+        <h2 class="sec">4.3 Overall Project Flow</h2>
+        <p>
+          After signing in, each user is routed according to their role. Citizens pin complaints, administrators
+          assign crews and inspect GPS routes, and workers broadcast positions and mark tasks cleaned (Fig 4.2).
+        </p>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>4</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4 (Part 2: Flow diagram + Modules + Data Design) -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+
+        <div class="fig-box">
+          <svg width="100%" viewBox="0 0 600 280" xmlns="http://www.w3.org/2000/svg" style="max-width: 520px;">
+            <ellipse cx="300" cy="22" rx="46" ry="15" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+            <text x="300" y="26" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="bold">Start</text>
+            <line x1="300" y1="37" x2="300" y2="55" stroke="#111" stroke-width="1.5"/>
+            <rect x="200" y="55" width="200" height="32" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="300" y="75" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11">Sign In / Google OAuth2 / Register</text>
+
+            <line x1="300" y1="87" x2="110" y2="118" stroke="#111" stroke-width="1.3"/>
+            <line x1="300" y1="87" x2="300" y2="118" stroke="#111" stroke-width="1.3"/>
+            <line x1="300" y1="87" x2="490" y2="118" stroke="#111" stroke-width="1.3"/>
+
+            <rect x="30" y="118" width="160" height="38" rx="6" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
+            <text x="110" y="135" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="bold">Citizen Portal</text>
+            <text x="110" y="149" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5">Pin Map &amp; Submit (NEW)</text>
+
+            <rect x="220" y="118" width="160" height="38" rx="6" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="300" y="135" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="bold">Admin Dashboard</text>
+            <text x="300" y="149" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5">Assign Crew (ASSIGNED)</text>
+
+            <rect x="410" y="118" width="160" height="38" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+            <text x="490" y="135" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="bold">Worker Portal</text>
+            <text x="490" y="149" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5">GPS 30s &amp; Mark CLEANED</text>
+
+            <line x1="110" y1="156" x2="300" y2="186" stroke="#111" stroke-width="1.3"/>
+            <line x1="300" y1="156" x2="300" y2="186" stroke="#111" stroke-width="1.3"/>
+            <line x1="490" y1="156" x2="300" y2="186" stroke="#111" stroke-width="1.3"/>
+
+            <rect x="180" y="186" width="240" height="34" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+            <text x="300" y="207" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11">Persist in MongoDB &amp; Refresh Redis</text>
+
+            <line x1="300" y1="220" x2="300" y2="238" stroke="#111" stroke-width="1.5"/>
+            <ellipse cx="300" cy="253" rx="52" ry="15" fill="#e5e7eb" stroke="#374151" stroke-width="1.5"/>
+            <text x="300" y="257" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="bold">Sign Out</text>
+          </svg>
+        </div>
+        <div class="caption">Fig 4.2: Overall project flow</div>
+
+        <h2 class="sec">4.4 Description of Modules</h2>
+        <ul>
+          <li><strong>Authentication Module:</strong> Form-based login, user registration, role selection, and Google OAuth2 SSO with Spring Security 6 session cookies stored in Redis.</li>
+          <li><strong>Citizen Reporting Module:</strong> Interactive Leaflet map picker and browser geolocation button for submitting waste complaints with precise latitude/longitude coordinates.</li>
+          <li><strong>Admin Dispatch Module:</strong> KPI summary cards, status filter tabs (All, New, Assigned, Cleaned), crew assignment dropdowns, and route tracking links.</li>
+          <li><strong>Worker Execution Module:</strong> Displays assigned tasks, provides one-click completion (<code>Mark cleaned</code>), and toggles live 30-second GPS telemetry broadcasts.</li>
+          <li><strong>Route Telemetry Module:</strong> Retrieves the last 10 GPS waypoints for any worker and renders the connected polyline route and coordinate table.</li>
+          <li><strong>Caching &amp; Data Seeder Module:</strong> Evicts stale complaint caches automatically on updates and seeds realistic Bengaluru demo data when collections are empty.</li>
+        </ul>
+
+        <h2 class="sec">4.5 Data Design</h2>
+        <p>Table 4.1 lists the three core MongoDB collections managed by Spring Data MongoDB repositories.</p>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>5</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4 (Part 3: Tables 4.1 & 4.2 + 4.7) -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+
+        <table>
+          <thead>
+            <tr><th style="width: 28%;">Collection</th><th>Fields &amp; Purpose</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>users</code> (<code>AppUser</code>)</td><td><code>id</code>, <code>username</code>, <code>password</code> (BCrypt hash), <code>role</code> (<code>USER</code>, <code>WORKER</code>, <code>ADMIN</code>)</td></tr>
+            <tr><td><code>complaints</code> (<code>Complaint</code>)</td><td><code>id</code>, <code>userName</code>, <code>location</code>, <code>issue</code>, <code>status</code> (<code>NEW</code>, <code>ASSIGNED</code>, <code>CLEANED</code>), <code>assignedWorker</code></td></tr>
+            <tr><td><code>worker_locations</code> (<code>WorkerLocation</code>)</td><td><code>id</code>, <code>workerUsername</code>, <code>latitude</code>, <code>longitude</code>, <code>timestamp</code></td></tr>
+          </tbody>
+        </table>
+        <div class="caption">Table 4.1: Main data collections handled</div>
+
+        <h2 class="sec">4.6 Role-Based Access Control Matrix</h2>
+        <p>Table 4.2 summarizes the endpoint permissions enforced by Spring Security 6 across each platform role.</p>
+
+        <table>
+          <thead>
+            <tr><th>Capability / Route</th><th>Citizen (<code>USER</code>)</th><th>Worker (<code>WORKER</code>)</th><th>Admin (<code>ADMIN</code>)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Submit waste complaint (<code>/api/complaints</code>)</td><td>Allowed</td><td>Allowed</td><td>Allowed</td></tr>
+            <tr><td>View assigned tasks (<code>/api/worker/complaints</code>)</td><td>Denied (403)</td><td>Allowed</td><td>Denied</td></tr>
+            <tr><td>Broadcast GPS location (<code>/api/worker/location</code>)</td><td>Denied (403)</td><td>Allowed</td><td>Denied</td></tr>
+            <tr><td>Mark task cleaned (<code>/api/worker/clean</code>)</td><td>Denied (403)</td><td>Allowed</td><td>Denied</td></tr>
+            <tr><td>View all complaints &amp; assign crew (<code>/api/admin/*</code>)</td><td>Denied (403)</td><td>Denied (403)</td><td>Allowed</td></tr>
+            <tr><td>Track worker GPS route (<code>/admin/worker/*</code>)</td><td>Denied (403)</td><td>Denied (403)</td><td>Allowed</td></tr>
+          </tbody>
+        </table>
+        <div class="caption">Table 4.2: Role-Based Access Control (RBAC) matrix</div>
+
+        <h2 class="sec">4.7 Object-Oriented Design</h2>
+        <p>
+          The backend applies core OOP principles (Fig 4.3): private encapsulated fields with Lombok-generated
+          getters/setters on domain entities, <code>Serializable</code> contracts for Redis session and cache
+          persistence, interface-based repository abstraction via Spring Data MongoDB, and dependency injection
+          across controller and service layers.
+        </p>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>6</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4 (Part 4: Class Diagram + Requirements) -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+
+        <div class="fig-box">
+          <svg width="100%" viewBox="0 0 600 280" xmlns="http://www.w3.org/2000/svg" style="max-width: 520px;">
+            <!-- AppUser -->
+            <rect x="20" y="20" width="160" height="96" fill="#dbeafe" stroke="#2563eb" stroke-width="1.3"/>
+            <line x1="20" y1="44" x2="180" y2="44" stroke="#2563eb"/>
+            <text x="100" y="36" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="bold">AppUser</text>
+            <text x="28" y="60" font-family="Courier New, monospace" font-size="9.5">- id : String</text>
+            <text x="28" y="74" font-family="Courier New, monospace" font-size="9.5">- username : String</text>
+            <text x="28" y="88" font-family="Courier New, monospace" font-size="9.5">- password : String</text>
+            <text x="28" y="102" font-family="Courier New, monospace" font-size="9.5">- role : String</text>
+
+            <!-- Complaint -->
+            <rect x="220" y="15" width="175" height="114" fill="#ffedd5" stroke="#ea580c" stroke-width="1.3"/>
+            <line x1="220" y1="39" x2="395" y2="39" stroke="#ea580c"/>
+            <text x="307" y="31" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="bold">Complaint</text>
+            <text x="228" y="55" font-family="Courier New, monospace" font-size="9.5">- id : String</text>
+            <text x="228" y="69" font-family="Courier New, monospace" font-size="9.5">- userName : String</text>
+            <text x="228" y="83" font-family="Courier New, monospace" font-size="9.5">- location : String</text>
+            <text x="228" y="97" font-family="Courier New, monospace" font-size="9.5">- issue : String</text>
+            <text x="228" y="111" font-family="Courier New, monospace" font-size="9.5">- status : String</text>
+            <text x="228" y="124" font-family="Courier New, monospace" font-size="9.5">- assignedWorker : String</text>
+
+            <!-- WorkerLocation -->
+            <rect x="425" y="20" width="160" height="104" fill="#dcfce7" stroke="#16a34a" stroke-width="1.3"/>
+            <line x1="425" y1="44" x2="585" y2="44" stroke="#16a34a"/>
+            <text x="505" y="36" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="bold">WorkerLocation</text>
+            <text x="433" y="60" font-family="Courier New, monospace" font-size="9.5">- id : String</text>
+            <text x="433" y="74" font-family="Courier New, monospace" font-size="9.5">- workerUsername : String</text>
+            <text x="433" y="88" font-family="Courier New, monospace" font-size="9.5">- latitude : double</text>
+            <text x="433" y="102" font-family="Courier New, monospace" font-size="9.5">- longitude : double</text>
+            <text x="433" y="116" font-family="Courier New, monospace" font-size="9.5">- timestamp : LocalDateTime</text>
+
+            <!-- ComplaintService -->
+            <rect x="120" y="168" width="190" height="96" fill="#fce7f3" stroke="#db2777" stroke-width="1.3"/>
+            <line x1="120" y1="192" x2="310" y2="192" stroke="#db2777"/>
+            <text x="215" y="184" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="bold">ComplaintService</text>
+            <text x="128" y="208" font-family="Courier New, monospace" font-size="9.5">+ saveComplaint(dto)</text>
+            <text x="128" y="222" font-family="Courier New, monospace" font-size="9.5">+ getAllComplaints()</text>
+            <text x="128" y="236" font-family="Courier New, monospace" font-size="9.5">+ assignWorker(id, worker)</text>
+            <text x="128" y="250" font-family="Courier New, monospace" font-size="9.5">+ markCleaned(id)</text>
+
+            <!-- WorkerLocationService -->
+            <rect x="345" y="168" width="215" height="96" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.3"/>
+            <line x1="345" y1="192" x2="560" y2="192" stroke="#7c3aed"/>
+            <text x="452" y="184" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="bold">WorkerLocationService</text>
+            <text x="353" y="208" font-family="Courier New, monospace" font-size="9.5">- redisTemplate : RedisTemplate</text>
+            <text x="353" y="224" font-family="Courier New, monospace" font-size="9.5">+ saveLocation(worker, lat, lng)</text>
+            <text x="353" y="238" font-family="Courier New, monospace" font-size="9.5">+ getLastLocations(worker)</text>
+            <text x="353" y="252" font-family="Courier New, monospace" font-size="9.5">+ getLastKnownLocation(worker)</text>
+
+            <!-- Arrows -->
+            <line x1="215" y1="168" x2="290" y2="129" stroke="#333" stroke-dasharray="4 3"/>
+            <line x1="452" y1="168" x2="505" y2="124" stroke="#333" stroke-dasharray="4 3"/>
+            <line x1="180" y1="68" x2="220" y2="68" stroke="#333" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div class="caption">Fig 4.3: Class diagram of the core logic</div>
+
+        <h2 class="sec">4.8 Resources and Requirements</h2>
+        <table>
+          <thead>
+            <tr><th style="width: 34%;">Item</th><th>Purpose</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Java Development Kit (JDK 17+)</td><td>Compiling and running the Spring Boot backend</td></tr>
+            <tr><td>Spring Boot 3.5.9 / Security 6</td><td>REST APIs, OAuth2 client, and Role-Based Access Control</td></tr>
+            <tr><td>MongoDB 7 (Docker / Local)</td><td>Persistent storage for users, complaints, and GPS logs</td></tr>
+            <tr><td>Redis 7 (Docker / Local)</td><td>Distributed HTTP sessions and fast location/list caching</td></tr>
+            <tr><td>Node.js (v20+ / v26), Vue 3, Vite</td><td>Reactive single-page frontend and build toolchain</td></tr>
+            <tr><td>Tailwind CSS v4 &amp; Lucide Icons</td><td>Graphite-slate civic design system and line iconography</td></tr>
+            <tr><td>Leaflet.js &amp; OpenStreetMap</td><td>Interactive pin-drop complaint map and GPS polylines</td></tr>
+          </tbody>
+        </table>
+        <div class="caption">Table 4.3: Hardware and software requirements</div>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>7</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4 (Part 5: Test Plan) -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+
+        <h2 class="sec">4.9 Test Plan</h2>
+        <table>
+          <thead>
+            <tr><th style="width: 8%;">No.</th><th style="width: 48%;">Test case</th><th>Expected result</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>Sign in with an invalid password</td><td>Access denied with HTTP 401 and error alert</td></tr>
+            <tr><td>2</td><td>Worker attempts to access <code>/admin</code> dashboard</td><td>Access refused (HTTP 403 Forbidden)</td></tr>
+            <tr><td>3</td><td>Citizen drops a map pin and submits complaint</td><td>Saved in MongoDB with status <code>NEW</code></td></tr>
+            <tr><td>4</td><td>Admin filters dashboard by status tab</td><td>Table updates immediately to matching status</td></tr>
+            <tr><td>5</td><td>Admin assigns complaint to <code>worker1</code></td><td>Status changes to <code>ASSIGNED</code>; cache evicted</td></tr>
+            <tr><td>6</td><td>Worker activates GPS tracking</td><td>Position posted every 30s and saved in MongoDB</td></tr>
+            <tr><td>7</td><td>Worker clicks <code>Mark cleaned</code> on assigned task</td><td>Status updates to <code>CLEANED</code> on Admin view</td></tr>
+            <tr><td>8</td><td>Admin clicks <code>Track route</code> for <code>worker1</code></td><td>Leaflet map renders polyline and waypoint table</td></tr>
+          </tbody>
+        </table>
+        <div class="caption">Table 4.4: Test cases</div>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>8</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: CODE (Part 1) -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+        <h1 class="chapter-title">CHAPTER 5</h1>
+        <h1 class="chapter-sub">CODE</h1>
+        <p>The following Java classes are taken directly from the Spring Boot backend of EcoGrid.</p>
+
+        <h2 class="sec">5.1 AppUser.java</h2>
+        <pre>@Data
+@Document(collection = "users")
+@AllArgsConstructor
+@NoArgsConstructor
+public class AppUser implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @Id
+    private String id;
+    private String username;
+    private String password;
+    private String role; // USER, ADMIN, WORKER
+}</pre>
+
+        <h2 class="sec">5.2 Complaint.java</h2>
+        <pre>@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Document(collection = "complaints")
+public class Complaint implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @Id
+    private String id;
+    private String userName;
+    private String location;
+    private String issue;
+    private String status;          // NEW, ASSIGNED, CLEANED
+    private String assignedWorker;  // worker username
+}</pre>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>9</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: CODE (Part 2) -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+
+        <h2 class="sec">5.3 WorkerLocation.java</h2>
+        <pre>@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Document(collection = "worker_locations")
+public class WorkerLocation implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @Id
+    private String id;
+    private String workerUsername;
+    private double latitude;
+    private double longitude;
+    private LocalDateTime timestamp;
+}</pre>
+
+        <h2 class="sec">5.4 ComplaintService.java</h2>
+        <pre>@Service
+public class ComplaintService {
+    private final ComplaintRepository repository;
+
+    public ComplaintService(ComplaintRepository repository) {
+        this.repository = repository;
+    }
+
+    @CacheEvict(value = {"complaints", "worker-complaints"}, allEntries = true)
+    public ComplaintDTO saveComplaint(ComplaintDTO complaintDTO) {
+        Complaint complaint = convertToEntity(complaintDTO);
+        complaint.setStatus("NEW");
+        Complaint saved = repository.save(complaint);
+        return convertToDTO(saved);
+    }
+
+    @Cacheable(value = "complaints", key = "'all'")
+    public List&lt;ComplaintDTO&gt; getAllComplaints() {
+        return repository.findAll().stream()
+                .map(this::convertToDTO).collect(Collectors.toList());
+    }
+
+    @CacheEvict(value = {"complaints", "worker-complaints"}, allEntries = true)
+    public void assignWorker(String id, String worker) {
+        Complaint c = repository.findById(id).orElseThrow();
+        c.setAssignedWorker(worker);
+        c.setStatus("ASSIGNED");
+        repository.save(c);
+    }
+
+    @CacheEvict(value = {"complaints", "worker-complaints"}, allEntries = true)
+    public void markCleaned(String id) {
+        Complaint c = repository.findById(id).orElseThrow();
+        c.setStatus("CLEANED");
+        repository.save(c);
+    }
+}</pre>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>10</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: CODE (Part 3) -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+
+        <h2 class="sec">5.5 WorkerLocationService.java</h2>
+        <pre>@Service
+public class WorkerLocationService {
+    private final WorkerLocationRepository repo;
+    @Nullable
+    private final RedisTemplate&lt;String, Object&gt; redisTemplate;
+
+    public WorkerLocationService(WorkerLocationRepository repo,
+            @Autowired(required = false) RedisTemplate&lt;String, Object&gt; redisTemplate) {
+        this.repo = repo;
+        this.redisTemplate = redisTemplate;
+    }
+
+    public void saveLocation(String worker, double lat, double lng) {
+        WorkerLocation loc = new WorkerLocation();
+        loc.setWorkerUsername(worker);
+        loc.setLatitude(lat);
+        loc.setLongitude(lng);
+        loc.setTimestamp(LocalDateTime.now());
+        repo.save(loc);
+
+        if (redisTemplate != null) {
+            String lastKey = "worker:last:" + worker;
+            Map&lt;String, Object&gt; data = new HashMap&lt;&gt;();
+            data.put("lat", lat);
+            data.put("lng", lng);
+            data.put("timestamp", LocalDateTime.now().toString());
+            data.put("worker", worker);
+            redisTemplate.opsForValue().set(lastKey, data);
+            redisTemplate.convertAndSend("worker:location:" + worker, data);
+            redisTemplate.delete("worker:locations:" + worker);
+        }
+    }
+
+    @Cacheable(value = "worker-locations", key = "#worker")
+    public List&lt;WorkerLocationDTO&gt; getLastLocations(String worker) {
+        return repo.findTop10ByWorkerUsernameOrderByTimestampDesc(worker)
+                .stream().map(this::convertToDTO).collect(Collectors.toList());
+    }
+}</pre>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>11</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 6: OUTCOME AND OUTPUT (Part 1) -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+        <h1 class="chapter-title">CHAPTER 6</h1>
+        <h1 class="chapter-sub">EXPECTED OUTCOME AND OUTPUT</h1>
+
+        <h2 class="sec">6.1 Deliverables</h2>
+        <ul>
+          <li>A responsive Vue 3 + Tailwind CSS v4 web interface featuring a graphite-slate civic design system.</li>
+          <li>A Spring Boot 3.5 REST backend secured with Spring Security 6 and connected to MongoDB and Redis.</li>
+          <li>Interactive Leaflet.js maps for citizen pin-drop reporting and admin GPS route polyline tracking.</li>
+          <li>Seeded Bengaluru demonstration dataset with 7 users, 10 complaints, and multi-point crew GPS trails.</li>
+        </ul>
+
+        <h2 class="sec">6.2 Sign In and Account Creation</h2>
+        <p>
+          The opening page introduces EcoGrid in an asymmetric editorial split layout: an animated SVG civic
+          dispatch grid on the left and a minimal sign-in form with password visibility toggle, Google OAuth2
+          option, and quick-fill demo account buttons (<code>admin</code>, <code>worker1</code>, <code>user1</code>)
+          on the right.
+        </p>
+
+        <div class="fig-box">
+          <img src="assets/login-page.png" alt="EcoGrid Sign-in Page" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <div style="display:none; border:1px dashed #666; padding:32px; color:#555; font-size:10pt;">
+            [Insert screenshot of http://localhost:5173/login as report/assets/login-page.png]
+          </div>
+        </div>
+        <div class="caption">Fig 6.1: EcoGrid sign-in page</div>
+
+        <h2 class="sec">6.3 Admin Dispatch Dashboard &amp; Route Telemetry</h2>
+        <p>
+          The Admin Dashboard displays 4 KPI cards summarizing live sample data: <strong>10</strong> total reports,
+          <strong>4</strong> awaiting dispatch (<code>NEW</code>), <strong>3</strong> crew assigned
+          (<code>ASSIGNED</code>), and <strong>3</strong> resolved (<code>CLEANED</code>). Status filter tabs
+          narrow the table instantaneously, and clicking <strong>Track route</strong> opens the crew's GPS route
+          telemetry view.
+        </p>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>12</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 6: OUTCOME AND OUTPUT (Part 2) -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+
+        <div class="fig-box">
+          <img src="assets/admin-dashboard.png" alt="EcoGrid Admin Dispatch Dashboard" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <div style="display:none; border:1px dashed #666; padding:32px; color:#555; font-size:10pt;">
+            [Insert screenshot of http://localhost:5173/admin as report/assets/admin-dashboard.png]
+          </div>
+        </div>
+        <div class="caption">Fig 6.2: Admin dispatch dashboard overview</div>
+
+        <div class="fig-box" style="margin-top: 16px;">
+          <img src="assets/route-telemetry.png" alt="EcoGrid Worker GPS Route Telemetry Map" style="max-height: 290px;" />
+        </div>
+        <div class="caption">Fig 6.3: Live worker GPS route telemetry map (worker1)</div>
+
+        <p style="margin-top: 8px;">
+          The telemetry screen connects each recorded latitude/longitude coordinate into a sage-green polyline over
+          OpenStreetMap tiles, highlighting the newest position in green and listing all waypoints in a
+          tabular-monospace table ordered newest first.
+        </p>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>13</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 7: APPLICATIONS -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+        <h1 class="chapter-title">CHAPTER 7</h1>
+        <h1 class="chapter-sub">APPLICATIONS</h1>
+
+        <p>The system can be applied in the following real-world settings:</p>
+        <ul>
+          <li><strong>Municipal Corporations:</strong> Coordinating daily solid-waste collection complaints across city wards.</li>
+          <li><strong>Smart City Command Centers:</strong> Monitoring sanitation crew routes and resolving hotspot overflows quickly.</li>
+          <li><strong>University Campuses &amp; Townships:</strong> Allowing students and residents to report overflowing bins on a shared map.</li>
+          <li><strong>Gated Communities &amp; Tech Parks:</strong> Tracking housekeeping task assignments and completion logs transparently.</li>
+          <li><strong>Public Events &amp; Marathons:</strong> Dispatching rapid-response cleanup teams to temporary high-footfall zones.</li>
+          <li><strong>Urban Planning &amp; Audits:</strong> Analyzing complaint density and resolution history to optimize bin placement.</li>
+        </ul>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>14</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 8: CONCLUSION AND FUTURE SCOPE -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+        <h1 class="chapter-title">CHAPTER 8</h1>
+        <h1 class="chapter-sub">CONCLUSION AND FUTURE SCOPE</h1>
+
+        <h2 class="sec">8.1 Conclusion</h2>
+        <p>
+          <strong>EcoGrid</strong> brings citizen waste reporting, administrator dispatching, and worker GPS
+          tracking into a single organized web platform. Map-based pin dropping removes location ambiguity, status
+          filters streamline crew assignment, Redis caching improves response speed, and Leaflet polyline routes
+          provide transparent completion tracking. Building the application strengthened the team's practical skills
+          in Java object-oriented design, Spring Security, distributed caching, and full-stack web engineering.
+        </p>
+
+        <h2 class="sec">8.2 Future Scope</h2>
+        <ul>
+          <li>Integrating physical IoT ultrasonic fill-level sensors on smart bins for automated alerts.</li>
+          <li>Adding AI-based image classification to verify waste type (organic, plastic, e-waste) and cleanup completion.</li>
+          <li>Implementing route optimization algorithms to assign complaints to the nearest available crew.</li>
+          <li>Adding SMS, email, and push notifications for status changes and high-priority overflows.</li>
+          <li>Deploying a progressive mobile app with offline GPS buffering and regional language support.</li>
+          <li>Performing a full security hardening review with production OAuth2 keys and HTTPS deployment.</li>
+        </ul>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>15</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REFERENCES -->
+  <section class="page">
+    <div class="page-frame">
+      <div class="page-inner">
+        <div class="running-head">Smart Waste Management System (EcoGrid)</div>
+        <h1 class="chapter-sub" style="margin-top: 8px;">REFERENCES</h1>
+
+        <p style="margin-bottom: 14px;">[1] Spring, “Spring Boot Reference Documentation.” https://docs.spring.io/spring-boot/</p>
+        <p style="margin-bottom: 14px;">[2] Spring, “Spring Security Reference Documentation.” https://docs.spring.io/spring-security/reference/</p>
+        <p style="margin-bottom: 14px;">[3] MongoDB, “MongoDB Manual.” https://www.mongodb.com/docs/manual/</p>
+        <p style="margin-bottom: 14px;">[4] Redis, “Redis Documentation.” https://redis.io/docs/latest/</p>
+        <p style="margin-bottom: 14px;">[5] Leaflet.js, “An open-source JavaScript library for mobile-friendly interactive maps.” https://leafletjs.com/</p>
+        <p style="margin-bottom: 14px;">[6] H. Schildt, <em>Java: The Complete Reference</em>, McGraw Hill.</p>
+        <p style="margin-bottom: 14px;">[7] United Nations, “Goal 11: Sustainable cities and communities.” https://sdgs.un.org/goals/goal11</p>
+
+        <div class="page-footer">
+          <span>Department of CSE (Cyber Security), RNSIT</span>
+          <span>16</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

@@ -1,24 +1,112 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { MapPin, RefreshCw } from 'lucide-vue-next'
+import { MapPin, RefreshCw, Ban, Gift, UserPlus } from 'lucide-vue-next'
 import NavBar from '../components/NavBar.vue'
 import { API_BASE } from '../config.js'
 
 const router     = useRouter()
 const complaints = ref([])
 const workers    = ref([])
+const coupons    = ref([])
 const loading    = ref(true)
 const filter     = ref('ALL')
+const toast      = ref('')
+
+const newCouponName = ref('')
+const newCouponDesc = ref('')
+const newCouponCost = ref(30)
+
+const canteenUsername = ref('')
+const canteenPassword = ref('')
+const canteenDisplay  = ref('')
 
 async function loadData() {
-  const [cRes, wRes] = await Promise.all([
+  const [cRes, wRes, cpRes] = await Promise.all([
     fetch(API_BASE + '/api/admin/complaints', { credentials: 'include' }),
     fetch(API_BASE + '/api/admin/workers',    { credentials: 'include' }),
+    fetch(API_BASE + '/api/admin/coupons',    { credentials: 'include' }),
   ])
-  if (cRes.ok) complaints.value = await cRes.json()
-  if (wRes.ok) workers.value    = await wRes.json()
+  if (cRes.ok)  complaints.value = await cRes.json()
+  if (wRes.ok)  workers.value    = await wRes.json()
+  if (cpRes.ok) coupons.value    = await cpRes.json()
   loading.value = false
+}
+
+async function rejectComplaint(c) {
+  const reason = window.prompt('Reason for rejecting this report (points will be reversed):', 'Fake or duplicate report')
+  if (reason === null) return
+  const res = await fetch(API_BASE + '/api/admin/reject', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ complaintId: c.id, reason }),
+    credentials: 'include',
+  })
+  if (res.ok) {
+    const data = await res.json()
+    toast.value = `Report rejected (${data.reversedPoints} pts reversed)`
+    await loadData()
+  }
+}
+
+async function addCoupon() {
+  if (!newCouponName.value.trim() || newCouponCost.value <= 0) return
+  const res = await fetch(API_BASE + '/api/admin/coupons', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: newCouponName.value.trim(),
+      description: newCouponDesc.value.trim(),
+      cost: Number(newCouponCost.value),
+      active: true,
+    }),
+    credentials: 'include',
+  })
+  if (res.ok) {
+    newCouponName.value = ''
+    newCouponDesc.value = ''
+    newCouponCost.value = 30
+    toast.value = 'Coupon added'
+    await loadData()
+  }
+}
+
+async function updateCouponCost(coupon, cost) {
+  const num = Number(cost)
+  if (!num || num <= 0) return
+  const res = await fetch(API_BASE + `/api/admin/coupons/${coupon.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cost: num }),
+    credentials: 'include',
+  })
+  if (res.ok) {
+    toast.value = `Updated ${coupon.name} to ${num} pts`
+    await loadData()
+  }
+}
+
+async function createCanteen() {
+  if (!canteenUsername.value.trim() || !canteenPassword.value.trim()) return
+  const res = await fetch(API_BASE + '/api/admin/users/canteen', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: canteenUsername.value.trim(),
+      password: canteenPassword.value,
+      displayName: canteenDisplay.value.trim(),
+    }),
+    credentials: 'include',
+  })
+  const data = await res.json()
+  if (res.ok) {
+    toast.value = `Created CANTEEN account: ${data.username}`
+    canteenUsername.value = ''
+    canteenPassword.value = ''
+    canteenDisplay.value = ''
+  } else {
+    toast.value = data.error || 'Could not create account'
+  }
 }
 
 onMounted(loadData)
@@ -48,18 +136,21 @@ const filteredComplaints = computed(() => {
 function statusLabel(status) {
   if (status === 'CLEANED') return 'Cleaned'
   if (status === 'ASSIGNED') return 'Assigned'
+  if (status === 'REJECTED') return 'Rejected'
   return 'New'
 }
 
 function statusDotClass(status) {
   if (status === 'CLEANED') return 'bg-sage'
   if (status === 'ASSIGNED') return 'bg-slate-blue'
+  if (status === 'REJECTED') return 'bg-danger'
   return 'bg-amber'
 }
 
 function statusTextClass(status) {
   if (status === 'CLEANED') return 'text-sage'
   if (status === 'ASSIGNED') return 'text-slate-blue'
+  if (status === 'REJECTED') return 'text-danger'
   return 'text-amber'
 }
 </script>
@@ -164,7 +255,27 @@ function statusTextClass(status) {
                 :key="c.id"
                 class="border-b border-hairline last:border-b-0 hover:bg-surface-raised/50 transition-colors duration-150">
                 <td class="px-5 py-4 text-sm text-ink font-medium whitespace-nowrap">{{ c.userName }}</td>
-                <td class="px-5 py-4 text-sm text-ink-secondary max-w-xs truncate" :title="c.issue">{{ c.issue }}</td>
+                <td class="px-5 py-4 text-sm text-ink-secondary max-w-xs">
+                  <div class="truncate" :title="c.issue">{{ c.issue }}</div>
+                  <div class="flex flex-wrap items-center gap-2 mt-1">
+                    <span class="text-[11px] px-1.5 py-0.5 rounded border border-hairline bg-surface-deep text-ink-muted">
+                      {{ c.wasteType || 'MIXED' }}
+                    </span>
+                    <span
+                      v-if="c.priority === 'URGENT'"
+                      class="text-[11px] px-1.5 py-0.5 rounded border border-danger/30 bg-danger-muted text-danger font-medium">
+                      Urgent
+                    </span>
+                    <span
+                      v-else-if="c.priority === 'HIGH'"
+                      class="text-[11px] px-1.5 py-0.5 rounded border border-amber/30 bg-amber-muted text-amber font-medium">
+                      High
+                    </span>
+                    <span v-if="c.reportCount > 1" class="text-[11px] text-ink-muted font-mono-tabular">
+                      {{ c.reportCount }} people reported this
+                    </span>
+                  </div>
+                </td>
                 <td class="px-5 py-4 text-xs text-ink-muted font-mono-tabular max-w-[220px] truncate" :title="c.location">
                   {{ c.location }}
                 </td>
@@ -189,14 +300,23 @@ function statusTextClass(status) {
                   </select>
                 </td>
                 <td class="px-5 py-4 text-right whitespace-nowrap">
-                  <button
-                    v-if="c.assignedWorker"
-                    @click="router.push(`/admin/worker/${c.assignedWorker}`)"
-                    class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-hairline bg-surface-raised/50 text-xs text-ink-secondary hover:text-sage hover:border-sage/40 transition-colors duration-150">
-                    <MapPin :size="14" :stroke-width="1.5" />
-                    <span>Track route</span>
-                  </button>
-                  <span v-else class="text-xs text-ink-muted">—</span>
+                  <div class="inline-flex items-center gap-2">
+                    <button
+                      v-if="c.assignedWorker"
+                      @click="router.push(`/admin/worker/${c.assignedWorker}`)"
+                      class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-hairline bg-surface-raised/50 text-xs text-ink-secondary hover:text-sage hover:border-sage/40 transition-colors duration-150">
+                      <MapPin :size="14" :stroke-width="1.5" />
+                      <span>Track route</span>
+                    </button>
+                    <button
+                      v-if="c.status !== 'REJECTED'"
+                      @click="rejectComplaint(c)"
+                      title="Reject report and reverse points"
+                      class="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-hairline bg-surface-raised/50 text-xs text-ink-muted hover:text-danger hover:border-danger/40 transition-colors duration-150">
+                      <Ban :size="13" :stroke-width="1.5" />
+                      <span>Reject</span>
+                    </button>
+                  </div>
                 </td>
               </tr>
               <tr v-if="filteredComplaints.length === 0">
@@ -207,6 +327,60 @@ function statusTextClass(status) {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <!-- Admin Green Points & Canteen management -->
+      <div v-if="toast" class="mt-6 p-3 rounded-lg bg-sage-muted border border-sage/30 text-sage text-sm flex items-center justify-between">
+        <span>{{ toast }}</span>
+        <button @click="toast = ''" class="text-xs text-ink underline underline-offset-4">Dismiss</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-8">
+        <section class="lg:col-span-7 bg-surface border border-hairline rounded-xl p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <Gift :size="16" :stroke-width="1.5" class="text-sage" />
+            <h2 class="text-sm font-medium text-ink">Manage coupons &amp; costs</h2>
+          </div>
+
+          <div class="space-y-2 mb-5">
+            <div v-for="cp in coupons" :key="cp.id" class="flex items-center justify-between gap-3 p-3 rounded-lg bg-surface-deep border border-hairline">
+              <div class="min-w-0">
+                <div class="text-sm text-ink">{{ cp.name }}</div>
+                <div class="text-xs text-ink-muted truncate">{{ cp.description }}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <input
+                  type="number"
+                  min="1"
+                  :value="cp.cost"
+                  @change="updateCouponCost(cp, $event.target.value)"
+                  class="w-20 h-8 bg-surface border border-hairline text-ink text-xs font-mono-tabular rounded-md px-2 focus:outline-none focus:border-sage" />
+                <span class="text-xs text-ink-muted">pts</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input v-model="newCouponName" placeholder="Coupon name" class="sm:col-span-4 h-9 bg-surface-deep border border-hairline text-ink text-xs rounded-lg px-3 focus:outline-none focus:border-sage" />
+            <input v-model="newCouponDesc" placeholder="Short description" class="sm:col-span-4 h-9 bg-surface-deep border border-hairline text-ink text-xs rounded-lg px-3 focus:outline-none focus:border-sage" />
+            <input v-model="newCouponCost" type="number" min="1" class="sm:col-span-2 h-9 bg-surface-deep border border-hairline text-ink text-xs font-mono-tabular rounded-lg px-2 focus:outline-none focus:border-sage" />
+            <button @click="addCoupon" class="sm:col-span-2 h-9 bg-ink hover:bg-white text-canvas text-xs font-medium rounded-lg">Add</button>
+          </div>
+        </section>
+
+        <section class="lg:col-span-5 bg-surface border border-hairline rounded-xl p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <UserPlus :size="16" :stroke-width="1.5" class="text-sage" />
+            <h2 class="text-sm font-medium text-ink">Create canteen account</h2>
+          </div>
+          <p class="text-xs text-ink-muted mb-4">Only admins can create CANTEEN staff logins for verifying student coupon codes.</p>
+          <div class="space-y-3">
+            <input v-model="canteenUsername" placeholder="Username (e.g. canteen2)" class="w-full h-9 bg-surface-deep border border-hairline text-ink text-xs rounded-lg px-3 focus:outline-none focus:border-sage" />
+            <input v-model="canteenDisplay" placeholder="Display name (e.g. Block B Counter)" class="w-full h-9 bg-surface-deep border border-hairline text-ink text-xs rounded-lg px-3 focus:outline-none focus:border-sage" />
+            <input v-model="canteenPassword" type="password" placeholder="Password" class="w-full h-9 bg-surface-deep border border-hairline text-ink text-xs rounded-lg px-3 focus:outline-none focus:border-sage" />
+            <button @click="createCanteen" class="w-full h-9 bg-ink hover:bg-white text-canvas text-xs font-medium rounded-lg">Create CANTEEN account</button>
+          </div>
+        </section>
       </div>
     </main>
   </div>

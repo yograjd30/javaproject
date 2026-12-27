@@ -10,6 +10,7 @@ const router = useRouter()
 const roleLabel = computed(() => {
   if (user.role === 'ADMIN') return 'Operations admin'
   if (user.role === 'WORKER') return 'Field crew'
+  if (user.role === 'CANTEEN') return 'Canteen staff'
   return 'Citizen'
 })
 
@@ -43,6 +44,18 @@ async function logout() {
       </div>
 
       <div class="flex items-center gap-4">
+        <RouterLink
+          v-if="user.role === 'USER'"
+          to="/rewards"
+          class="text-sm text-ink-secondary hover:text-sage transition-colors duration-150">
+          Green Points
+        </RouterLink>
+        <RouterLink
+          v-if="user.role === 'USER'"
+          to="/"
+          class="text-sm text-ink-secondary hover:text-ink transition-colors duration-150 hidden sm:block">
+          Reports
+        </RouterLink>
         <span class="text-sm text-ink-secondary font-mono-tabular hidden sm:block">{{ user.email }}</span>
         <button
           @click="logout"

@@ -48,6 +48,25 @@ public class UserService {
         return saved;
     }
 
+    // Admin-only: create a CANTEEN account (never allowed via public registration)
+    @CacheEvict(value = {"workers", "users"}, allEntries = true)
+    public AppUser createCanteenUser(String username, String password, String displayName) {
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Username and password are required");
+        }
+        if (userRepository.findByUsername(username.trim()) != null) {
+            throw new IllegalArgumentException("Username already exists");
+        }
+        AppUser user = new AppUser();
+        user.setUsername(username.trim());
+        user.setPassword(passwordEncoder.encode(password));
+        user.setRole("CANTEEN");
+        user.setDisplayName(displayName != null && !displayName.isBlank() ? displayName.trim() : username.trim());
+        user.setDepartment("Canteen");
+        user.setGreenPoints(0);
+        return userRepository.save(user);
+    }
+
     // Get all workers - Cache the result
     @Cacheable(value = "workers", key = "'all'")
     public List<AppUser> getAllWorkers() {

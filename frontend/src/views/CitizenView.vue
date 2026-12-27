@@ -1,46 +1,79 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { Crosshair, Send, CheckCircle2, AlertCircle, MapPin } from 'lucide-vue-next'
+import { Crosshair, Send, CheckCircle2, AlertCircle, MapPin, Users } from 'lucide-vue-next'
 import { user } from '../composables/useUser.js'
 import NavBar from '../components/NavBar.vue'
 import { API_BASE } from '../config.js'
 
-const name     = ref(user.email || '')
-const location = ref('')
-const issue    = ref('')
-const lat      = ref(null)
-const lng      = ref(null)
-const success  = ref(false)
-const error    = ref('')
-const loading  = ref(false)
+const name         = ref(user.email || '')
+const location     = ref('')
+const issue        = ref('')
+const wasteType    = ref('MIXED')
+const lat          = ref(null)
+const lng          = ref(null)
+const successMsg   = ref('')
+const error        = ref('')
+const loading      = ref(false)
+const myComplaints = ref([])
+const loadingList  = ref(true)
+
+const wasteTypes = [
+  { value: 'MIXED',        label: 'Mixed waste' },
+  { value: 'ORGANIC',      label: 'Organic / wet' },
+  { value: 'PLASTIC',      label: 'Plastic / dry' },
+  { value: 'E_WASTE',      label: 'E-waste' },
+  { value: 'CONSTRUCTION', label: 'Construction debris' },
+  { value: 'MEDICAL',      label: 'Medical / bio-hazard' },
+]
+
+function formatWasteType(type) {
+  const match = wasteTypes.find(t => t.value === type)
+  return match ? match.label : (type || 'Mixed waste')
+}
+
+async function loadMyComplaints() {
+  loadingList.value = true
+  const res = await fetch(API_BASE + '/api/my-complaints', { credentials: 'include' })
+  if (res.ok) myComplaints.value = await res.json()
+  loadingList.value = false
+}
 
 async function submit() {
   if (!name.value || !location.value || !issue.value) {
     error.value = 'Please fill in all fields'
     return
   }
-  error.value  = ''
-  loading.value = true
+  error.value      = ''
+  successMsg.value = ''
+  loading.value    = true
 
   const res = await fetch(API_BASE + '/api/complaints', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      userName: name.value,
-      location: location.value,
-      issue: issue.value,
-      latitude:  lat.value,
-      longitude: lng.value,
+      userName:  name.value,
+      location:  location.value,
+      issue:     issue.value,
+      wasteType: wasteType.value,
+      latitude:  lat.value !== null ? Number(lat.value) : null,
+      longitude: lng.value !== null ? Number(lng.value) : null,
     }),
     credentials: 'include',
   })
 
   loading.value = false
   if (res.ok) {
-    success.value = true
-    name.value = user.email || ''
-    location.value = ''
-    issue.value = ''
+    const data = await res.json()
+    successMsg.value = data.merged
+      ? `Joined existing nearby task — ${data.reportCount} people reported this (priority: ${data.priority})`
+      : 'Report submitted to the dispatch queue'
+    name.value      = user.email || ''
+    location.value  = ''
+    issue.value     = ''
+    wasteType.value = 'MIXED'
+    lat.value       = null
+    lng.value       = null
+    await loadMyComplaints()
   } else {
     error.value = 'Failed to submit complaint. Please try again.'
   }
@@ -53,16 +86,36 @@ function getLocation() {
   }
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      lat.value = pos.coords.latitude.toFixed(6)
-      lng.value = pos.coords.longitude.toFixed(6)
+      lat.value = Number(pos.coords.latitude.toFixed(6))
+      lng.value = Number(pos.coords.longitude.toFixed(6))
       location.value = `GPS: ${lat.value}, ${lng.value}`
     },
     () => { error.value = 'Could not get your location. Please type it manually.' }
   )
 }
 
+function statusDotClass(status) {
+  if (status === 'CLEANED') return 'bg-sage'
+  if (status === 'ASSIGNED') return 'bg-slate-blue'
+  return 'bg-amber'
+}
+
+function statusTextClass(status) {
+  if (status === 'CLEANED') return 'text-sage'
+  if (status === 'ASSIGNED') return 'text-slate-blue'
+  return 'text-amber'
+}
+
+function priorityClass(priority) {
+  if (priority === 'URGENT') return 'text-danger border-danger/30 bg-danger-muted'
+  if (priority === 'HIGH') return 'text-amber border-amber/30 bg-amber-muted'
+  return 'text-ink-muted border-hairline bg-surface-deep'
+}
+
 let map = null
 onMounted(async () => {
+  loadMyComplaints()
+
   const L = (await import('leaflet')).default
   await import('leaflet/dist/leaflet.css')
 
@@ -82,8 +135,8 @@ onMounted(async () => {
   let marker = null
 
   map.on('click', (e) => {
-    lat.value = e.latlng.lat.toFixed(6)
-    lng.value = e.latlng.lng.toFixed(6)
+    lat.value = Number(e.latlng.lat.toFixed(6))
+    lng.value = Number(e.latlng.lng.toFixed(6))
     location.value = `GPS: ${lat.value}, ${lng.value}`
 
     if (marker) marker.remove()
@@ -100,20 +153,20 @@ onMounted(async () => {
       <div class="mb-8 animate-enter">
         <h1 class="text-2xl sm:text-3xl font-medium tracking-tight text-ink">Report a waste issue</h1>
         <p class="text-sm text-ink-secondary mt-1">
-          Pin the location on the map or use GPS coordinates so a field crew can be dispatched
+          Pin the location on the map or use GPS coordinates. Duplicate reports within 50 m with the same waste type merge automatically.
         </p>
       </div>
 
       <!-- Success banner -->
       <div
-        v-if="success"
+        v-if="successMsg"
         class="mb-6 p-4 rounded-xl bg-sage-muted border border-sage/30 text-sage text-sm flex items-center justify-between gap-4 animate-enter">
         <div class="flex items-center gap-2.5">
-          <CheckCircle2 :size="18" :stroke-width="1.5" />
-          <span>Report submitted to the dispatch queue</span>
+          <CheckCircle2 :size="18" :stroke-width="1.5" class="shrink-0" />
+          <span>{{ successMsg }}</span>
         </div>
-        <button @click="success = false" class="text-xs text-ink underline underline-offset-4 hover:text-sage">
-          Submit another
+        <button @click="successMsg = ''" class="text-xs text-ink underline underline-offset-4 hover:text-sage shrink-0">
+          Dismiss
         </button>
       </div>
 
@@ -137,6 +190,15 @@ onMounted(async () => {
                 type="text"
                 placeholder="Full name"
                 class="w-full h-10 bg-surface-deep border border-hairline text-ink text-sm rounded-lg px-3.5 focus:outline-none focus:border-sage placeholder-ink-muted transition-colors duration-150" />
+            </div>
+
+            <div>
+              <label class="text-xs text-ink-secondary mb-1.5 block">Waste type</label>
+              <select
+                v-model="wasteType"
+                class="w-full h-10 bg-surface-deep border border-hairline text-ink text-sm rounded-lg px-3 focus:outline-none focus:border-sage transition-colors duration-150">
+                <option v-for="t in wasteTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
+              </select>
             </div>
 
             <div>
@@ -187,6 +249,57 @@ onMounted(async () => {
           <div id="map" class="h-80 lg:flex-1 lg:min-h-[420px]"></div>
         </div>
       </div>
+
+      <!-- My complaints section -->
+      <section class="mt-10 animate-enter-delay-2">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-medium text-ink">My complaints</h2>
+          <span class="text-xs text-ink-muted font-mono-tabular">{{ myComplaints.length }} total</span>
+        </div>
+
+        <div v-if="loadingList" class="bg-surface border border-hairline rounded-xl py-12 text-center text-sm text-ink-muted">
+          Loading your complaints...
+        </div>
+
+        <div
+          v-else-if="myComplaints.length === 0"
+          class="bg-surface border border-hairline rounded-xl py-12 text-center text-sm text-ink-muted">
+          You have not submitted any complaints yet
+        </div>
+
+        <div v-else class="space-y-3">
+          <article
+            v-for="c in myComplaints"
+            :key="c.id"
+            class="bg-surface border border-hairline rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2.5 mb-1.5">
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium" :class="statusTextClass(c.status)">
+                  <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(c.status)"></span>
+                  <span>{{ c.status === 'CLEANED' ? 'Cleaned' : c.status === 'ASSIGNED' ? 'Assigned' : 'New' }}</span>
+                </span>
+                <span class="text-xs px-2 py-0.5 rounded border border-hairline bg-surface-deep text-ink-secondary">
+                  {{ formatWasteType(c.wasteType) }}
+                </span>
+                <span
+                  v-if="c.priority && c.priority !== 'NORMAL'"
+                  :class="priorityClass(c.priority)"
+                  class="text-xs px-2 py-0.5 rounded border font-medium">
+                  {{ c.priority === 'URGENT' ? 'Urgent' : 'High priority' }}
+                </span>
+                <span
+                  v-if="c.reportCount > 1"
+                  class="inline-flex items-center gap-1 text-xs text-ink-secondary font-mono-tabular">
+                  <Users :size="13" :stroke-width="1.5" />
+                  <span>{{ c.reportCount }} people reported this</span>
+                </span>
+              </div>
+              <p class="text-sm text-ink font-medium">{{ c.issue }}</p>
+              <p class="text-xs text-ink-muted font-mono-tabular mt-1 truncate">{{ c.location }}</p>
+            </div>
+          </article>
+        </div>
+      </section>
     </main>
   </div>
 </template>

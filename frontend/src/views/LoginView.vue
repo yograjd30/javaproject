@@ -33,6 +33,7 @@ async function login() {
     const { user } = await import('../composables/useUser.js')
     if (user.role === 'ADMIN')        router.push('/admin')
     else if (user.role === 'WORKER')  router.push('/worker')
+    else if (user.role === 'CANTEEN') router.push('/canteen')
     else if (user.role === 'PENDING') router.push('/choose-role')
     else                              router.push('/')
   } else {

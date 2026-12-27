@@ -52,6 +52,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // Worker API — only WORKER role
                 .requestMatchers("/api/worker/**").hasRole("WORKER")
+                // Canteen API — only CANTEEN role
+                .requestMatchers("/api/canteen/**").hasRole("CANTEEN")
                 // Citizen complaint submission — USER or ADMIN only (not WORKER)
                 .requestMatchers("/api/complaints").hasAnyRole("USER", "ADMIN")
                 // Choose-role — any logged-in user (PENDING role)
@@ -67,6 +69,8 @@ public class SecurityConfig {
                 // Role-based access control for SPA page routes
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/worker/**").hasRole("WORKER")
+                .requestMatchers("/canteen/**").hasRole("CANTEEN")
+                .requestMatchers("/rewards/**").authenticated()
                 .requestMatchers("/choose-role").authenticated()
 
                 // Old Thymeleaf routes — kept working for backward compatibility
@@ -112,6 +116,7 @@ public class SecurityConfig {
                     String redirectUrl = switch (role) {
                         case "ADMIN"   -> frontendUrl + "/admin";
                         case "WORKER"  -> frontendUrl + "/worker";
+                        case "CANTEEN" -> frontendUrl + "/canteen";
                         case "PENDING" -> frontendUrl + "/choose-role";
                         default        -> frontendUrl + "/";
                     };

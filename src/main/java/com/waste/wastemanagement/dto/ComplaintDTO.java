@@ -2,10 +2,12 @@ package com.waste.wastemanagement.dto;
 
 import lombok.Data;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 public class ComplaintDTO implements Serializable {
-    private static final long serialVersionUID = 1L; // recommended
+    private static final long serialVersionUID = 1L;
 
     private String id;
     private String userName;
@@ -13,4 +15,15 @@ public class ComplaintDTO implements Serializable {
     private String issue;
     private String status;
     private String assignedWorker;
+
+    private String wasteType;
+    private Double latitude;
+    private Double longitude;
+    private List<String> reporters = new ArrayList<>();
+    private int reportCount;
+    private String priority;
+    private boolean photoVerified;
+    private String afterPhotoUrl;
+    private boolean rewardsProcessed;
+    private String rejectionReason;
 }

@@ -2,8 +2,12 @@ package com.waste.wastemanagement;
 
 import com.waste.wastemanagement.model.AppUser;
 import com.waste.wastemanagement.model.Complaint;
+import com.waste.wastemanagement.model.Coupon;
+import com.waste.wastemanagement.model.PointLedger;
 import com.waste.wastemanagement.model.WorkerLocation;
 import com.waste.wastemanagement.repository.ComplaintRepository;
+import com.waste.wastemanagement.repository.CouponRepository;
+import com.waste.wastemanagement.repository.PointLedgerRepository;
 import com.waste.wastemanagement.repository.UserRepository;
 import com.waste.wastemanagement.repository.WorkerLocationRepository;
 import org.springframework.boot.CommandLineRunner;
@@ -12,7 +16,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 
 @SpringBootApplication
@@ -27,52 +33,72 @@ public class WastemanagementApplication {
     CommandLineRunner initUsers(UserRepository userRepository,
                                 ComplaintRepository complaintRepository,
                                 WorkerLocationRepository workerLocationRepository,
+                                CouponRepository couponRepository,
+                                PointLedgerRepository pointLedgerRepository,
                                 PasswordEncoder encoder) {
         return args -> {
-            if (userRepository.findByUsername("admin") == null) {
-                userRepository.save(new AppUser(null, "admin", encoder.encode("admin123"), "ADMIN"));
+            seedUser(userRepository, encoder, "admin", "admin123", "ADMIN", "Operations Lead", "Administration", 0);
+            seedUser(userRepository, encoder, "worker1", "worker123", "WORKER", "Arjun Crew 1", "Sanitation", 0);
+            seedUser(userRepository, encoder, "worker2", "worker123", "WORKER", "Kiran Crew 2", "Sanitation", 0);
+            seedUser(userRepository, encoder, "worker3", "worker123", "WORKER", "Ravi Crew 3", "Sanitation", 0);
+            seedUser(userRepository, encoder, "canteen1", "canteen123", "CANTEEN", "Main Canteen Counter", "Canteen", 0);
+            seedUser(userRepository, encoder, "user1", "user123", "USER", "Yograj D", "CSE (Cyber Security)", 70);
+            seedUser(userRepository, encoder, "priya.sharma", "user123", "USER", "Priya Sharma", "CSE (Cyber Security)", 43);
+            seedUser(userRepository, encoder, "rahul.verma", "user123", "USER", "Rahul Verma", "ECE", 30);
+
+            if (couponRepository.count() == 0) {
+                couponRepository.saveAll(List.of(
+                        new Coupon(null, "Canteen Tea", "One hot cup of masala chai or filter coffee at the campus canteen", 30, true),
+                        new Coupon(null, "Cold Coffee", "Chilled campus cold coffee voucher", 45, true),
+                        new Coupon(null, "Campus Snack", "Samosa, puff, or veg sandwich combo", 60, true)
+                ));
             }
-            if (userRepository.findByUsername("worker1") == null) {
-                userRepository.save(new AppUser(null, "worker1", encoder.encode("worker123"), "WORKER"));
-            }
-            if (userRepository.findByUsername("worker2") == null) {
-                userRepository.save(new AppUser(null, "worker2", encoder.encode("worker123"), "WORKER"));
-            }
-            if (userRepository.findByUsername("worker3") == null) {
-                userRepository.save(new AppUser(null, "worker3", encoder.encode("worker123"), "WORKER"));
-            }
-            if (userRepository.findByUsername("user1") == null) {
-                userRepository.save(new AppUser(null, "user1", encoder.encode("user123"), "USER"));
-            }
-            if (userRepository.findByUsername("priya.sharma") == null) {
-                userRepository.save(new AppUser(null, "priya.sharma", encoder.encode("user123"), "USER"));
-            }
-            if (userRepository.findByUsername("rahul.verma") == null) {
-                userRepository.save(new AppUser(null, "rahul.verma", encoder.encode("user123"), "USER"));
+
+            if (pointLedgerRepository.count() == 0) {
+                String today = LocalDate.now().toString();
+                String ym = YearMonth.now().toString();
+                LocalDateTime now = LocalDateTime.now();
+                pointLedgerRepository.saveAll(List.of(
+                        new PointLedger(null, "user1", 10, 70, "REPORT_VERIFIED_PRIMARY", "Verified cleanup report (PLASTIC)", "seed-1", today, ym, now.minusDays(1)),
+                        new PointLedger(null, "user1", 60, 60, "REPORT_VERIFIED_PRIMARY", "Verified cleanup history (6 reports)", "seed-2", today, ym, now.minusDays(3)),
+                        new PointLedger(null, "priya.sharma", 40, 40, "REPORT_VERIFIED_PRIMARY", "Verified cleanup history (4 reports)", "seed-3", today, ym, now.minusDays(2)),
+                        new PointLedger(null, "priya.sharma", 3, 43, "REPORT_VERIFIED_MERGED", "Verified merged duplicate report", "seed-4", today, ym, now.minusDays(1)),
+                        new PointLedger(null, "rahul.verma", 30, 30, "REPORT_VERIFIED_PRIMARY", "Verified cleanup history (3 reports)", "seed-5", today, ym, now.minusDays(2))
+                ));
             }
 
             if (complaintRepository.count() == 0) {
                 complaintRepository.saveAll(List.of(
                         new Complaint(null, "priya.sharma", "MG Road Metro Gate 2 (GPS: 12.9756, 77.6066)",
-                                "Smart bin #104 at 98% capacity — organic & plastic overflow near pedestrian crossing", "NEW", null),
+                                "Smart bin #104 at 98% capacity — organic & plastic overflow near pedestrian crossing",
+                                "NEW", null, "ORGANIC", 12.9756, 77.6066, List.of("priya.sharma"), "NORMAL", false, null, false, null),
                         new Complaint(null, "rahul.verma", "Indiranagar 100ft Rd (GPS: 12.9784, 77.6408)",
-                                "Illegal construction debris & mixed waste dumped beside transformer", "NEW", null),
+                                "Illegal construction debris & mixed waste dumped beside transformer",
+                                "NEW", null, "CONSTRUCTION", 12.9784, 77.6408, List.of("rahul.verma"), "NORMAL", false, null, false, null),
                         new Complaint(null, "user1", "Koramangala 4th Block (GPS: 12.9352, 77.6245)",
-                                "E-waste & broken streetlamp batteries left outside community park", "NEW", null),
+                                "E-waste & broken streetlamp batteries left outside community park",
+                                "NEW", null, "E_WASTE", 12.9352, 77.6245, List.of("user1"), "NORMAL", false, null, false, null),
                         new Complaint(null, "priya.sharma", "Jayanagar 4th Block Complex (GPS: 12.9250, 77.5938)",
-                                "Overflowing dry-waste container emitting foul odor near market entrance", "NEW", null),
+                                "Overflowing dry-waste container emitting foul odor near market entrance",
+                                "NEW", null, "PLASTIC", 12.9250, 77.5938, List.of("priya.sharma"), "NORMAL", false, null, false, null),
                         new Complaint(null, "rahul.verma", "HSR Layout Sector 2 (GPS: 12.9121, 77.6446)",
-                                "Blocked stormwater drain due to accumulated single-use plastic bags", "ASSIGNED", "worker1"),
+                                "Blocked stormwater drain due to accumulated single-use plastic bags",
+                                "ASSIGNED", "worker1", "PLASTIC", 12.9121, 77.6446, List.of("rahul.verma", "user1"), "HIGH", false, null, false, null),
                         new Complaint(null, "user1", "Whitefield ITPL Main Rd (GPS: 12.9850, 77.7366)",
-                                "Commercial food-waste bin sensor offline and overflowing behind tech park", "ASSIGNED", "worker2"),
+                                "Commercial food-waste bin sensor offline and overflowing behind tech park",
+                                "ASSIGNED", "worker2", "ORGANIC", 12.9850, 77.7366, List.of("user1"), "NORMAL", false, null, false, null),
                         new Complaint(null, "priya.sharma", "Malleshwaram 8th Cross (GPS: 13.0031, 77.5643)",
-                                "Fallen tree branches mixed with household garbage blocking footpath", "ASSIGNED", "worker3"),
+                                "Fallen tree branches mixed with household garbage blocking footpath",
+                                "ASSIGNED", "worker3", "MIXED", 13.0031, 77.5643, List.of("priya.sharma"), "NORMAL", false, null, false, null),
                         new Complaint(null, "user1", "Cubbon Park North Gate (GPS: 12.9791, 77.5913)",
-                                "Recyclable PET bottle bin full after weekend marathon event", "CLEANED", "worker1"),
+                                "Recyclable PET bottle bin full after weekend marathon event",
+                                "CLEANED", "worker1", "PLASTIC", 12.9791, 77.5913, List.of("user1"), "NORMAL", true, null, true, null),
                         new Complaint(null, "rahul.verma", "BTM Layout 2nd Stage (GPS: 12.9166, 77.6101)",
-                                "Medical & bio-hazard packaging improperly discarded near clinic", "CLEANED", "worker2"),
+                                "Medical & bio-hazard packaging improperly discarded near clinic",
+                                "CLEANED", "worker2", "MEDICAL", 12.9166, 77.6101, List.of("rahul.verma"), "NORMAL", true, null, true, null),
                         new Complaint(null, "priya.sharma", "Hebbal Flyover Service Rd (GPS: 13.0358, 77.5970)",
-                                "Roadside litter pile cleared and sanitized by rapid-response crew", "CLEANED", "worker3")
+                                "Roadside litter pile cleared and sanitized by rapid-response crew",
+                                "CLEANED", "worker3", "MIXED", 13.0358, 77.5970, List.of("priya.sharma"), "NORMAL", true, null, true, null)
                 ));
             }
 
@@ -102,5 +128,18 @@ public class WastemanagementApplication {
                 ));
             }
         };
+    }
+
+    private void seedUser(UserRepository repo, PasswordEncoder encoder,
+                          String username, String rawPassword, String role,
+                          String displayName, String department, int greenPoints) {
+        AppUser existing = repo.findByUsername(username);
+        if (existing == null) {
+            repo.save(new AppUser(null, username, encoder.encode(rawPassword), role, displayName, department, greenPoints));
+        } else if (existing.getDisplayName() == null || existing.getDepartment() == null) {
+            if (existing.getDisplayName() == null) existing.setDisplayName(displayName);
+            if (existing.getDepartment() == null) existing.setDepartment(department);
+            repo.save(existing);
+        }
     }
 }
