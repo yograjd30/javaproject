@@ -15,6 +15,7 @@ import com.waste.wastemanagement.repository.WorkerLocationRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -32,6 +33,7 @@ public class WastemanagementApplication {
 
     // Add demo users and synthetic presentation data when collections are empty
     @Bean
+    @ConditionalOnProperty(name = "app.demo.seed.enabled", havingValue = "true")
     CommandLineRunner initUsers(UserRepository userRepository,
                                 ComplaintRepository complaintRepository,
                                 WorkerLocationRepository workerLocationRepository,

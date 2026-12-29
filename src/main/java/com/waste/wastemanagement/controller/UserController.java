@@ -2,6 +2,7 @@ package com.waste.wastemanagement.controller;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -43,7 +44,8 @@ public class UserController {
     @PostMapping("/submit")
     public String submit(@ModelAttribute ComplaintDTO complaint,
                          @RequestParam(required = false) String latitude,
-                         @RequestParam(required = false) String longitude) {
+                         @RequestParam(required = false) String longitude,
+                         Authentication authentication) {
 
         // Safely handle location with coordinates
         String location = complaint.getLocation();
@@ -60,6 +62,7 @@ public class UserController {
         }
 
         // Save complaint via service
+        complaint.setUserName(authentication.getName());
         service.saveComplaint(complaint);
 
         // Redirect to success page after POST (PRG pattern)
