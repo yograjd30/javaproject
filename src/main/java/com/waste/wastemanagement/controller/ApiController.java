@@ -57,8 +57,7 @@ public class ApiController {
                                              Authentication authentication) {
         ComplaintDTO dto = new ComplaintDTO();
         String authUser = authentication != null ? authentication.getName() : null;
-        String displayName = body.get("userName") != null ? body.get("userName").toString() : authUser;
-        dto.setUserName(displayName);
+        dto.setUserName(authUser);
         dto.setIssue(body.get("issue") != null ? body.get("issue").toString() : "");
         dto.setWasteType(body.get("wasteType") != null ? body.get("wasteType").toString() : "MIXED");
 
@@ -76,7 +75,12 @@ public class ApiController {
         }
         dto.setLocation(location);
 
-        ComplaintService.SubmitResult result = complaintService.submitOrMergeComplaint(dto, authUser);
+        ComplaintService.SubmitResult result;
+        try {
+            result = complaintService.submitOrMergeComplaint(dto, authUser);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
         ComplaintDTO saved = result.complaint();
         String message = result.merged()
                 ? "Added to an existing nearby report (" + saved.getReportCount() + " people reported this)"
@@ -217,15 +221,17 @@ public class ApiController {
     // Worker must upload an after photo and be within 100 m of the task (checked on server)
     // Body: { complaintId, afterPhotoUrl, lat, lng }
     @PostMapping("/worker/clean")
-    public ResponseEntity<?> markCleaned(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> markCleaned(@RequestBody Map<String, Object> body, Authentication authentication) {
         try {
             String id = body.get("complaintId") != null ? body.get("complaintId").toString() : null;
             String afterPhotoUrl = body.get("afterPhotoUrl") != null ? body.get("afterPhotoUrl").toString() : null;
             Double workerLat = parseDouble(body.get("lat"));
             Double workerLng = parseDouble(body.get("lng"));
             ComplaintDTO updated = complaintService.markCleanedWithVerification(
-                    id, afterPhotoUrl, workerLat, workerLng);
+                    id, afterPhotoUrl, workerLat, workerLng, authentication.getName());
             return ResponseEntity.ok(Map.of("success", true, "complaint", updated));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

@@ -1,10 +1,20 @@
-# EcoGrid — Municipal Waste Operations
+# EcoGrid — Bengaluru waste operations prototype
 
-A full-stack **Smart Waste Management & Civic Operations Platform** built for Bengaluru municipal workflows with **Vue 3**, **Tailwind CSS v4**, **Three.js**, **MapLibre GL**, **Spring Boot 3.5**, **MongoDB**, and **Redis**.
+**Turn repeated waste complaints into a single actionable cleanup task, then track the result from report to verification.**
 
-EcoGrid connects citizens, sanitation crews, canteen staff, and operations admins in one platform—supporting duplicate complaint merging, overflow prediction, photo-verified cleanups with server-side GPS geofencing, an interactive **3D Virtual City digital twin**, and an atomic **Green Points** rewards system.
+EcoGrid is a full-stack student project that connects citizen reporting, a dispatcher, sanitation workers, and a canteen rewards portal. It demonstrates a civic-operations workflow using Vue, Spring Boot, MongoDB, Redis and an interactive 3D city view.
 
----
+> **Demo, not a municipal deployment:** the initial data, bin readings, worker routes and 3D city are synthetic; the project is not connected to BBMP systems, live IoT sensors or real sanitation crews. The overflow forecast uses fill-rate extrapolation rather than a trained ML model.
+
+## Start here: a 2-minute reviewer walkthrough
+
+1. Run the [local demo](#quick-start-guide) and log in as `user1` (see demo accounts below).
+2. Open the complaint form and submit a sample complaint with a mapped location and waste type. A second citizen submitting the same waste type within 50 m joins the open complaint instead of creating a separate task.
+3. Log in as `admin`, filter the queue, inspect route details and assign a worker. Then open the 3D City / Overflow Prediction views to explore **simulated** operational data.
+4. Log in as the assigned worker. To finish a geolocated complaint, provide an after-photo and GPS coordinates within 100 m of the complaint. Use a browser's test geolocation override for a simulated Bengaluru location if you are not physically there.
+5. Log in as the reporting citizen to confirm or reopen the cleanup and inspect the Green Points history.
+
+The code for these workflows is in [ComplaintService](src/main/java/com/waste/wastemanagement/service/ComplaintService.java), [BinService](src/main/java/com/waste/wastemanagement/service/BinService.java) and [RewardsService](src/main/java/com/waste/wastemanagement/service/RewardsService.java). The [architecture diagram](#system-architecture) and [project report](report/EcoGrid_Project_Report.pdf) provide additional context.
 
 ## Tech Stack
 
@@ -49,7 +59,7 @@ Organized with a **collapsible left sidebar** in operational order:
 - **3D City Map:** Lazy-loaded MapLibre GL view with WebGL fallback, reduced-motion awareness, and attribution.
 
 ### 3. Green Points Rewards & Canteen Portal
-- **Server-side atomic ledger (`PointLedger`)** preventing double spending or double redemption.
+- **Server-side points ledger (`PointLedger`)** with guarded balance updates and redemption operations.
 - **Earning rules:** `+10 pts` for verified primary report, `+3 pts` for merged duplicate reporters, max 3 rewarded reports/user/day, reversals on admin rejection.
 - **Spending & Redemption:** Balance, ledger history, badges, monthly department leaderboard (display names only), one-time redemption codes + QR codes expiring in 24 hours (auto-refund if expired).
 - **Canteen Portal (`/canteen`):** Admin-provisioned `CANTEEN` role to verify and redeem customer codes atomically.
@@ -61,7 +71,7 @@ Organized with a **collapsible left sidebar** in operational order:
 
 ## Demo Accounts
 
-Pre-seeded automatically on startup for Bengaluru demo scenarios:
+These intentionally public sample credentials are created only when demo seeding is explicitly enabled. Use them on a disposable local database, never in a public deployment:
 
 | Role | Username | Password |
 | :--- | :--- | :--- |
@@ -112,59 +122,72 @@ graph TD
 ## Quick Start Guide
 
 ### Prerequisites
-- **Java 17+** & Maven Wrapper (`mvnw` / `mvnw.cmd`)
-- **Node.js 20+** & npm
-- **MongoDB** running on `localhost:27017`
-- **Redis** running on `localhost:6379` *(optional in dev; falls back when unavailable)*
 
-### 1. Start the Backend (Spring Boot)
-Set the required environment variables (placeholders are fine for local form login without Google OAuth):
+- Java 17+ (Maven is provided by the repository wrapper)
+- Node.js 22.12+ or 24 LTS, npm
+- Docker Compose for local MongoDB 7 and Redis 7, or equivalent local services on ports 27017 and 6379
+
+Run from the repository root:
+
+```bash
+docker compose up -d
+cd frontend && npm ci && npm run build && cd ..
+```
+
+### Start the backend and built frontend together
+
+```bash
+# Linux / macOS: form-login placeholders, no external OAuth credentials needed
+export GOOGLE_CLIENT_ID=local-dev-client-id
+export GOOGLE_CLIENT_SECRET=local-dev-client-secret
+export APP_FRONTEND_URL=http://localhost:8080
+export APP_DEMO_SEED_ENABLED=true
+./mvnw spring-boot:run
+```
 
 ```powershell
 # Windows PowerShell
 $env:GOOGLE_CLIENT_ID = "local-dev-client-id"
 $env:GOOGLE_CLIENT_SECRET = "local-dev-client-secret"
-$env:APP_FRONTEND_URL = "http://localhost:5173"
+$env:APP_FRONTEND_URL = "http://localhost:8080"
+$env:APP_DEMO_SEED_ENABLED = "true"
 .\mvnw.cmd spring-boot:run
 ```
 
+Open **http://localhost:8080** and use a demo account. MongoDB and Redis are local; no real municipal services are contacted. The optional real-world map tiles and fonts require network access. Do not point the demo at a shared or production database.
+
+For frontend development, use `cd frontend && npm run dev` and set `APP_FRONTEND_URL=http://localhost:5173` when starting the backend; Vite proxies API calls to port 8080. The production build writes generated files into `src/main/resources/static/`.
+
+Stop the demo with Ctrl+C in the backend terminal and `docker compose down` from the repository root. Local test data persists in the named Docker volumes.
+
+## Automated testing
+
+The focused complaint-service unit suite uses mocked repositories: it does not need MongoDB, Redis, OAuth credentials or a browser.
+
 ```bash
-# macOS / Linux
-export GOOGLE_CLIENT_ID="local-dev-client-id"
-export GOOGLE_CLIENT_SECRET="local-dev-client-secret"
-export APP_FRONTEND_URL="http://localhost:5173"
-./mvnw spring-boot:run
+./mvnw -Dtest=ComplaintServiceTest test
+cd frontend && npm ci && npm run build
 ```
-Backend starts at **`http://localhost:8080`**.
 
-### 2. Start the Frontend (Vue 3 / Vite)
-```bash
-cd frontend
-npm install
-npm run dev
-```
-Frontend starts at **`http://localhost:5173`**.
-
-### 3. Production Build
-```bash
-cd frontend
-npm run build
-```
-Vite compiles static assets directly into `src/main/resources/static/` (do not hand-edit generated static files).
-
----
-
-## Automated Testing (E2E)
+The separate Selenium browser suite requires Chrome, an isolated MongoDB and Redis, and a freshly built frontend. Tests recreate demo users, so never run them against shared or production data:
 
 ```bash
-# Build frontend into static resources first
-cd frontend && npm run build && cd ..
-
-# Run Selenium E2E tests (requires Chrome + MongoDB)
+# Run from repository root after the local dependencies and frontend build are ready
 ./mvnw test -Dtest=UserWorkflowE2ETest
 ```
 
----
+A CI workflow runs the focused backend tests and checks that the frontend production build succeeds. The Selenium suite is not part of that workflow.
+
+## Scope & security limitations
+
+- The server checks whether a worker is assigned to a task and validates finite coordinate ranges and a 100 m geofence. This verifies supplied coordinates, not the authenticity of the device location; GPS spoofing remains possible.
+- Photo input is checked for an image data URL and size limit, not decoded for image authenticity. The demo is not a proof-of-cleanup certification system.
+- Before a public deployment: implement CSRF tokens for session-cookie requests, secure HTTPS-only cookies, validate uploads, harden role provisioning and rate limits, and verify reward-ledger consistency under concurrent requests. Do not use the demo credentials.
+- The local demo uses synthetic seeded accounts and data. No live municipal integration, adoption, measured impact or production security certification is claimed.
+
+## Contributors
+
+Use the repository's [commit history](https://github.com/yograjd30/javaproject/commits) to inspect authorship and the changes behind these workflows. This README describes project-level functionality; it does not assert an individual contribution that is not documented.
 
 ## Google OAuth2 Setup
 

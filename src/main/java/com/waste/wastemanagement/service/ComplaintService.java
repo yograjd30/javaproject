@@ -2,6 +2,7 @@ package com.waste.wastemanagement.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import org.springframework.cache.annotation.CacheEvict;
@@ -44,10 +45,14 @@ public class ComplaintService {
                 ? reporterUsername.trim()
                 : dto.getUserName();
 
+        if ((dto.getLatitude() != null || dto.getLongitude() != null)
+                && !validCoordinates(dto.getLatitude(), dto.getLongitude())) {
+            throw new IllegalArgumentException("Invalid complaint coordinates");
+        }
         if (dto.getLatitude() != null && dto.getLongitude() != null) {
-            List<Complaint> candidates = repository.findByStatusNotAndWasteType("CLEANED", wasteType);
+            List<Complaint> candidates = repository.findByStatusInAndWasteType(List.of("NEW", "ASSIGNED"), wasteType);
             for (Complaint existing : candidates) {
-                if (existing.getLatitude() == null || existing.getLongitude() == null) {
+                if (!validCoordinates(existing.getLatitude(), existing.getLongitude())) {
                     continue;
                 }
                 double distance = haversineMeters(
@@ -67,6 +72,10 @@ public class ComplaintService {
         }
 
         Complaint complaint = convertToEntity(dto);
+        // New reports must not carry client-supplied IDs or worker assignments.
+        complaint.setId(null);
+        complaint.setAssignedWorker(null);
+        complaint.setUserName(reporter);
         complaint.setWasteType(wasteType);
         complaint.setStatus("NEW");
         List<String> reporters = new ArrayList<>();
@@ -113,9 +122,17 @@ public class ComplaintService {
     public ComplaintDTO markCleanedWithVerification(String id,
                                                     String afterPhotoUrl,
                                                     Double workerLat,
-                                                    Double workerLng) {
+                                                    Double workerLng,
+                                                    String workerUsername) {
         Complaint c = repository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Complaint not found"));
+
+        if (workerUsername == null || !workerUsername.equals(c.getAssignedWorker())) {
+            throw new SecurityException("Only the assigned worker may complete this task");
+        }
+        if (!"ASSIGNED".equals(c.getStatus())) {
+            throw new IllegalStateException("Only assigned tasks can be completed");
+        }
 
         if (afterPhotoUrl == null || afterPhotoUrl.isBlank()) {
             throw new IllegalArgumentException("An after photo is required to complete this task");
@@ -127,19 +144,19 @@ public class ComplaintService {
             throw new IllegalArgumentException("After photo exceeds the maximum allowed size (~4 MB)");
         }
 
-        Double distanceMeters = null;
-        if (c.getLatitude() != null && c.getLongitude() != null) {
-            if (workerLat == null || workerLng == null) {
-                throw new IllegalArgumentException("Worker GPS location is required to verify proximity within 100 m");
-            }
-            distanceMeters = haversineMeters(c.getLatitude(), c.getLongitude(), workerLat, workerLng);
-            if (distanceMeters > VERIFY_RADIUS_METERS) {
-                long rounded = Math.round(distanceMeters);
-                throw new IllegalStateException(
-                        "You must be within 100 m of the task location (currently " + rounded + " m away)");
-            }
-            distanceMeters = Math.round(distanceMeters * 10.0) / 10.0;
+        if (!validCoordinates(c.getLatitude(), c.getLongitude())) {
+            throw new IllegalArgumentException("Valid task coordinates are required to verify proximity");
         }
+        if (!validCoordinates(workerLat, workerLng)) {
+            throw new IllegalArgumentException("Valid worker GPS coordinates are required to verify proximity within 100 m");
+        }
+        double distanceMeters = haversineMeters(c.getLatitude(), c.getLongitude(), workerLat, workerLng);
+        if (distanceMeters > VERIFY_RADIUS_METERS) {
+            long rounded = Math.round(distanceMeters);
+            throw new IllegalStateException(
+                    "You must be within 100 m of the task location (currently " + rounded + " m away)");
+        }
+        distanceMeters = Math.round(distanceMeters * 10.0) / 10.0;
 
         c.setStatus("CLEANED");
         c.setPhotoVerified(true);
@@ -211,7 +228,7 @@ public class ComplaintService {
         if (wasteType == null || wasteType.isBlank()) {
             return "MIXED";
         }
-        return wasteType.trim().toUpperCase();
+        return wasteType.trim().toUpperCase(Locale.ROOT);
     }
 
     private List<String> ensureReporters(Complaint c) {
@@ -228,13 +245,19 @@ public class ComplaintService {
         return "NORMAL";
     }
 
+    private static boolean validCoordinates(Double lat, Double lng) {
+        return lat != null && lng != null && Double.isFinite(lat) && Double.isFinite(lng)
+                && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    }
+
     public static double haversineMeters(double lat1, double lon1, double lat2, double lon2) {
         double dLat = Math.toRadians(lat2 - lat1);
         double dLon = Math.toRadians(lon2 - lon1);
         double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
                 + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
                 * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        double clamped = Math.max(0.0, Math.min(1.0, a));
+        double c = 2 * Math.atan2(Math.sqrt(clamped), Math.sqrt(1 - clamped));
         return EARTH_RADIUS_METERS * c;
     }
 

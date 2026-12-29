@@ -7,6 +7,6 @@ import java.util.List;
 
 public interface ComplaintRepository extends MongoRepository<Complaint, String> {
     List<Complaint> findByAssignedWorker(String worker);
-    List<Complaint> findByStatusNotAndWasteType(String status, String wasteType);
+    List<Complaint> findByStatusInAndWasteType(List<String> statuses, String wasteType);
     List<Complaint> findByReportersContainingOrUserName(String reporter, String userName);
 }
